@@ -6,6 +6,7 @@ const state = {
   authRequired: false,
   loginError: "",
   runs: null,
+  leaderboard: null,
   run: null,
   tasks: [],
   task: null,
@@ -113,6 +114,7 @@ function meterTone(rate) {
 
 const ICONS = {
   runs: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>`,
+  leaderboard: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>`,
   compare: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v12m0 0-3-3m3 3 3-3M17 20V8m0 0-3 3m3-3 3 3"/></svg>`,
   refresh: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>`,
   arrow: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>`,
@@ -132,6 +134,7 @@ function parseHash() {
     }
   });
   const params = new URLSearchParams(queryPart);
+  if (segments[0] === "leaderboard") return { name: "leaderboard" };
   if (segments[0] === "compare") return { name: "compare", params };
   if (segments[0] === "runs" && segments[1]) {
     return segments[2]
@@ -145,6 +148,12 @@ async function refreshRuns() {
   const data = await api("/api/runs");
   state.runs = data.runs;
   state.authRequired = false;
+}
+
+async function loadLeaderboard() {
+  if (state.leaderboard) return;
+  const data = await api("/api/leaderboard");
+  state.leaderboard = data.leaderboard;
 }
 
 async function loadRun(runId) {
@@ -189,6 +198,7 @@ async function route() {
     if (view.name === "run" || view.name === "task") await loadRun(view.runId);
     if (view.name === "task") await loadTask(view.taskId);
     if (view.name === "compare") await loadCompare(view.params);
+    if (view.name === "leaderboard") await loadLeaderboard();
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 401)) {
       state.error = error.message || "Something went wrong";
@@ -227,13 +237,16 @@ function navItem(href, icon, label, active, count) {
 function shellView() {
   const view = parseHash();
   const isCompare = view.name === "compare";
+  const isLeaderboard = view.name === "leaderboard";
   const runCount = state.runs ? state.runs.length : "";
+  const agentCount = state.leaderboard ? state.leaderboard.length : "";
   return `
   <div class="shell">
     <aside class="rail">
       <a class="brand" href="#/runs">${ICONS.logo}<span>tracegrade</span></a>
       <nav class="nav" aria-label="Views">
-        ${navItem("#/runs", ICONS.runs, "Runs", !isCompare, runCount)}
+        ${navItem("#/runs", ICONS.runs, "Runs", !isCompare && !isLeaderboard, runCount)}
+        ${navItem("#/leaderboard", ICONS.leaderboard, "Leaderboard", isLeaderboard, agentCount)}
         ${navItem("#/compare", ICONS.compare, "Compare", isCompare)}
       </nav>
       <div class="rail-foot">
@@ -263,11 +276,15 @@ function crumbs(view) {
   if (view.name === "compare") {
     return `<a href="#/runs">Runs</a><span class="sep">/</span><span class="current">Compare</span>`;
   }
+  if (view.name === "leaderboard") {
+    return `<a href="#/runs">Runs</a><span class="sep">/</span><span class="current">Leaderboard</span>`;
+  }
   return `<span class="current">Runs</span>`;
 }
 
 function contentView(view) {
   if (view.name === "runs") return runsView();
+  if (view.name === "leaderboard") return leaderboardView();
   if (view.name === "run" || view.name === "task") return runView();
   if (view.name === "compare") return compareView();
   return runsView();
@@ -332,6 +349,46 @@ function runsView() {
     </div>
   </div>
   ${runsTableHtml(filteredRuns())}`;
+}
+
+// -- leaderboard ------------------------------------------------------- #
+
+function leaderboardRow(entry, index) {
+  const suites = entry.suites.join(", ");
+  return `<a class="run-row" href="#/runs/${encodeURIComponent(entry.latest_run_id)}">
+    <span class="run-id"><span class="run-id-text">${index + 1}. ${esc(entry.agent)}</span></span>
+    <span class="col-suite suite">${entry.runs}</span>
+    <span class="col-agent agent" title="${esc(suites)}">${esc(suites)}</span>
+    <span class="meter"><progress class="meter-track ${meterTone(entry.pass_rate_mean)}" max="100" value="${(entry.pass_rate_mean * 100).toFixed(1)}"></progress><span class="meter-value">${fmtPct(entry.pass_rate_mean)}</span></span>
+    <span class="col-score num">${fmtPct(entry.pass_rate_best)}</span>
+    <span class="col-trials num">${entry.trials}</span>
+    <span class="col-when when">${relTime(entry.latest_started_at)}</span>
+  </a>`;
+}
+
+function leaderboardView() {
+  if (state.error) return errorBanner(state.error);
+  if (!state.leaderboard) return skeletonView();
+  if (state.leaderboard.length === 0) {
+    return emptyView("No agents ranked yet", "Run an eval and every agent that produced a run appears here.");
+  }
+  return `
+  <div class="page-head">
+    <div>
+      <h1>Leaderboard</h1>
+      <p class="sub">${state.leaderboard.length} agent${state.leaderboard.length === 1 ? "" : "s"} ranked by mean pass rate across runs</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn" type="button" data-action="refresh">${ICONS.refresh}<span>Refresh</span></button>
+    </div>
+  </div>
+  <div class="run-table">
+    <div class="run-row head" aria-hidden="true">
+      <span>Agent</span><span class="col-suite">Runs</span><span class="col-agent">Suites</span>
+      <span>Pass rate</span><span class="col-score">Best</span><span class="col-trials">Trials</span><span class="col-when">Latest</span>
+    </div>
+    ${state.leaderboard.map(leaderboardRow).join("")}
+  </div>`;
 }
 
 // -- run detail -------------------------------------------------------- #
@@ -612,6 +669,7 @@ document.addEventListener("click", async (event) => {
   const action = trigger.dataset.action;
   if (action === "refresh") {
     state.runs = null;
+    state.leaderboard = null;
     state.run = null;
     state.task = null;
     state.compare = null;
@@ -627,6 +685,7 @@ document.addEventListener("click", async (event) => {
       /* already logged out */
     }
     state.runs = null;
+    state.leaderboard = null;
     state.run = null;
     state.tasks = [];
     state.task = null;

@@ -288,3 +288,40 @@ def test_robust_and_variance_commands(tmp_path, monkeypatch):
 
     bad_metric = invoke(["variance", str(run_file), "--metric", "bogus"])
     assert bad_metric.exit_code == 2
+
+
+def test_import_benchmark_and_split_commands(tmp_path):
+    source = tmp_path / "gaia.jsonl"
+    records = [
+        {"task_id": f"g{i}", "Question": f"Q{i}?", "Final answer": f"A{i}"} for i in range(1, 5)
+    ]
+    source.write_text("\n".join(json.dumps(row) for row in records) + "\n", encoding="utf-8")
+
+    out = tmp_path / "tasks.jsonl"
+    result = invoke(["import-benchmark", str(source), "--out", str(out), "--format", "gaia"])
+    assert result.exit_code == 0, result.output
+    assert "Wrote 4 tasks" in result.output
+    assert len(out.read_text(encoding="utf-8").splitlines()) == 4
+
+    split_dir = tmp_path / "splits"
+    result = invoke(
+        [
+            "split",
+            str(out),
+            "--out-dir",
+            str(split_dir),
+            "--ratios",
+            "0.5,0.25,0.25",
+            "--seed",
+            "3",
+            "--quiet",
+        ]
+    )
+    assert result.exit_code == 0, result.output
+    for name, count in (("train", 2), ("validation", 1), ("test", 1)):
+        path = split_dir / f"{name}.jsonl"
+        assert path.exists()
+        assert len(path.read_text(encoding="utf-8").splitlines()) == count
+
+    bad = invoke(["import-benchmark", str(source), "--out", str(out), "--format", "nope"])
+    assert bad.exit_code == 2

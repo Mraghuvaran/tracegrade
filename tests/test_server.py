@@ -122,6 +122,45 @@ def test_api_errors(viewer):
     assert status == 404
 
 
+def test_leaderboard_api(tmp_path):
+    save_run(make_run("run-a"), tmp_path / "a.json")
+    weak = make_run("run-b")
+    weak.agent = "agent:other"
+    weak.results = [TaskResult(task_id="t1", grades=[GradeResult("g", 0.0, False, "bad")])]
+    save_run(weak, tmp_path / "b.json")
+    strong = make_run("run-c")
+    strong.results = [
+        TaskResult(task_id="t1", grades=[GradeResult("g", 1.0, True, "good")]),
+        TaskResult(task_id="t2", grades=[GradeResult("g", 1.0, True, "good")]),
+    ]
+    save_run(strong, tmp_path / "c.json")
+
+    server, password = create_server(port=0, runs_dir=tmp_path, password="secret")
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        opener = new_opener()
+        status, _ = call(opener, f"{base}/api/leaderboard")
+        assert status == 401
+
+        login(opener, base, password)
+        status, data = call(opener, f"{base}/api/leaderboard")
+        assert status == 200
+        board = data["leaderboard"]
+        assert [entry["agent"] for entry in board] == ["agent:fn", "agent:other"]
+        assert board[0]["runs"] == 2
+        assert board[0]["pass_rate_mean"] == 1.0
+        assert board[0]["pass_rate_best"] == 1.0
+        assert board[0]["latest_run_id"] in {"run-a", "run-c"}
+        assert board[0]["suites"] == ["demo"]
+        assert board[1]["pass_rate_mean"] == 0.0
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
 def test_static_index_and_traversal(viewer):
     base, _password = viewer
     with urllib.request.urlopen(f"{base}/", timeout=10) as response:

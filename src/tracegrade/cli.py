@@ -13,9 +13,10 @@ from rich.console import Console
 from rich.table import Table
 
 from . import __version__
+from .benchmarks import BENCHMARK_FORMATS, benchmark_records_from_payload, benchmark_to_tasks
 from .calibration import CalibrationExample, calibrate_judge
 from .compare import compare_runs
-from .dataset import load_tasks
+from .dataset import load_tasks, read_records, split_tasks, write_tasks
 from .diagnostics import diagnose_run
 from .environment import environment_snapshot
 from .grader_registry import (
@@ -159,6 +160,79 @@ def init(
     console.print(f"[green]Created[/green] {agent_path}")
     console.print("\nNext:")
     console.print(f"  [bold]tracegrade run {tasks_path} --agent agent:my_agent[/bold]")
+
+
+@app.command("import-benchmark")
+def import_benchmark(
+    source: Path = typer.Argument(
+        ..., exists=True, dir_okay=False, readable=True, help="Benchmark file (.jsonl, .json, .yaml)."
+    ),
+    out: Path = typer.Option(
+        ..., "--out", "-o", help="Where to write the Tracegrade task JSONL."
+    ),
+    benchmark: str = typer.Option(
+        "auto",
+        "--format",
+        "-f",
+        help=f"One of {', '.join(BENCHMARK_FORMATS)} or auto.",
+    ),
+    quiet: bool = typer.Option(False, "--quiet", "-q", help="Only print the artifact path."),
+) -> None:
+    """Convert an external benchmark file into a Tracegrade task suite."""
+    try:
+        records = read_records(source)
+        tasks = benchmark_to_tasks(benchmark_records_from_payload(records), benchmark)
+        path = write_tasks(tasks, out)
+    except (FileNotFoundError, ValueError) as exc:
+        _fail(str(exc))
+
+    if quiet:
+        typer.echo(str(path))
+    else:
+        console.print(f"[green]Wrote[/green] {len(tasks)} tasks to {path}")
+        for task in tasks[:3]:
+            console.print(f"  [dim]{task.id}[/dim] {task.prompt[:70]}")
+        if len(tasks) > 3:
+            console.print(f"  [dim]... {len(tasks) - 3} more[/dim]")
+
+
+@app.command()
+def split(
+    tasks: Path = typer.Argument(
+        ..., exists=True, dir_okay=False, readable=True, help="Task suite file."
+    ),
+    out_dir: Path = typer.Option(
+        Path("splits"), "--out-dir", "-o", help="Directory for the split JSONL files."
+    ),
+    ratios: str = typer.Option(
+        "0.6,0.2,0.2", "--ratios", help="Comma-separated ratios, e.g. 0.6,0.2,0.2."
+    ),
+    seed: int = typer.Option(0, "--seed", help="Shuffle seed: same seed, same split."),
+    quiet: bool = typer.Option(False, "--quiet", "-q", help="Only print artifact paths."),
+) -> None:
+    """Partition tasks into reproducible train/validation/test splits."""
+    try:
+        task_list = load_tasks(tasks)
+        parsed_ratios = [float(part) for part in ratios.split(",")]
+        splits = split_tasks(task_list, ratios=parsed_ratios, seed=seed)
+    except (FileNotFoundError, ValueError) as exc:
+        _fail(str(exc))
+
+    paths = [
+        write_tasks(split_tasks_, Path(out_dir) / f"{name}.jsonl")
+        for name, split_tasks_ in splits.items()
+    ]
+    if quiet:
+        for path in paths:
+            typer.echo(str(path))
+    else:
+        table = Table(title=f"Split {tasks.name} (seed={seed})")
+        table.add_column("Split", style="bold cyan")
+        table.add_column("Tasks")
+        table.add_column("File")
+        for (name, items), path in zip(splits.items(), paths, strict=True):
+            table.add_row(name, str(len(items)), str(path))
+        console.print(table)
 
 
 @app.command()

@@ -177,6 +177,49 @@ def _run_summary(run: Any) -> dict[str, Any]:
     }
 
 
+def _leaderboard(runs: list[Any]) -> list[dict[str, Any]]:
+    """Aggregate every run by agent into a sorted leaderboard."""
+    groups: dict[str, dict[str, Any]] = {}
+    for run in runs:
+        entry = groups.setdefault(
+            run.agent,
+            {
+                "agent": run.agent,
+                "runs": 0,
+                "suites": set(),
+                "pass_rates": [],
+                "mean_scores": [],
+                "latest_started_at": "",
+                "latest_run_id": "",
+                "tasks": 0,
+                "trials": 0,
+                "total_tokens": 0,
+            },
+        )
+        entry["runs"] += 1
+        entry["suites"].add(run.suite_name)
+        entry["pass_rates"].append(run.pass_rate)
+        entry["mean_scores"].append(run.mean_score)
+        entry["tasks"] = max(entry["tasks"], run.task_count)
+        entry["trials"] += run.trial_count
+        entry["total_tokens"] += run.total_tokens
+        if run.started_at >= entry["latest_started_at"]:
+            entry["latest_started_at"] = run.started_at
+            entry["latest_run_id"] = run.run_id
+
+    leaderboard: list[dict[str, Any]] = []
+    for entry in groups.values():
+        rates = entry.pop("pass_rates")
+        scores = entry.pop("mean_scores")
+        entry["pass_rate_mean"] = sum(rates) / len(rates)
+        entry["pass_rate_best"] = max(rates)
+        entry["mean_score"] = sum(scores) / len(scores)
+        entry["suites"] = sorted(entry["suites"])
+        leaderboard.append(entry)
+    leaderboard.sort(key=lambda item: (item["pass_rate_mean"], item["mean_score"]), reverse=True)
+    return leaderboard
+
+
 class ViewerHTTPServer(ThreadingHTTPServer):
     """HTTP server that ignores clients hanging up (tabs, prefetch, screenshots)."""
 
@@ -303,6 +346,9 @@ class ViewerHandler(BaseHTTPRequestHandler):
         if path == "/api/runs" and method == "GET":
             runs = [_run_summary(run) for run in self.store.all()]
             self._json({"runs": runs})
+            return
+        if path == "/api/leaderboard" and method == "GET":
+            self._json({"leaderboard": _leaderboard(self.store.all())})
             return
         if path.startswith("/api/runs/") and method == "GET":
             self._handle_run_api(path)

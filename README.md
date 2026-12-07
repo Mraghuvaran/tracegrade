@@ -15,6 +15,7 @@ Tracegrade is an open-source Python framework for evaluating AI agents. It recor
 - **Code-execution graders** - any program can grade a trajectory by reading JSON on stdin and returning a verdict.
 - **Judge calibration** - compare judges against human labels with Cohen's kappa, MAE, rank correlation and a confusion matrix before you trust them.
 - **Trace interop** - import existing OpenTelemetry GenAI spans or LangSmith runs instead of re-running your agent.
+- **Benchmark adapters** - convert SWE-bench, tau-bench, GAIA, WebArena or generic records into task suites, and split them into reproducible held-out sets.
 - **Any agent** - an agent is just a callable `(Task) -> Trajectory | str`. Wrap LangGraph, smolagents, AutoGen, your own loop, or a scripted baseline in three lines.
 - **Statistically honest** - multi-trial runs report `pass@k`, `pass^k`, bootstrap confidence intervals, paired significance tests, and a minimum detectable effect.
 - **Noise decomposition** - ICC and task-vs-trial variance components tell you how many trials a reliable ranking actually needs.
@@ -77,6 +78,17 @@ Tasks are JSONL, JSON, or YAML. Each task has an input, optional expected signal
 ```
 
 If a task declares no graders, Tracegrade infers sensible defaults from `expected` (`answer` → exact match, `contains` → contains, `tools` → tool sequence, `json` → JSON fields) and falls back to a non-empty answer smoke test.
+
+## Benchmarks and splits
+
+Bring an existing benchmark instead of rewriting it:
+
+```bash
+tracegrade import-benchmark swebench.jsonl --format swe-bench --out tasks.jsonl
+tracegrade split tasks.jsonl --out-dir splits --ratios 0.6,0.2,0.2 --seed 7
+```
+
+Adapters exist for `swe-bench`, `tau-bench`, `gaia`, `webarena` and `generic` (auto-detected by default). Adapters preserve expected values and metadata rather than inventing graders, so you stay in control of scoring. `split` is seeded: the same tasks, ratios and seed always produce the same held-out partition, which is what makes a test split reproducible.
 
 ## Write an agent adapter
 
@@ -293,6 +305,7 @@ tracegrade serve --open          # opens your browser
 A local, password-protected web UI over `.tracegrade/runs`:
 
 - run list with pass-rate meters, suites, agents and timestamps;
+- leaderboard ranking every agent by mean pass rate across runs;
 - per-task list, and a trace inspector with every trial, step, tool call, argument payload, grade and rationale;
 - run comparison view with regressions highlighted;
 - no external services, no telemetry, and every asset served locally.
@@ -376,7 +389,7 @@ Tracegrade's design is informed by recent work on agent-evaluation methodology:
 ## Roadmap
 
 - Hosted dashboard (upload run artifacts, compare across a team)
-- Dataset versioning and task-level slicing
+- Dataset versioning and cross-team task slicing
 - Cost budgets and per-model pricing
 - More environment adapters (Docker sandbox, browser/WebArena driver)
 

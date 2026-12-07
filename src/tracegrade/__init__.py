@@ -4,6 +4,13 @@ Grade the whole trajectory - tool calls, step efficiency, final answers - and
 compare runs with confidence intervals instead of vibes.
 """
 
+from .benchmarks import (
+    BENCHMARK_FORMATS,
+    benchmark_records_from_payload,
+    benchmark_to_tasks,
+    detect_benchmark_format,
+    normalize_benchmark_record,
+)
 from .calibration import (
     CalibrationExample,
     CalibrationReport,
@@ -12,6 +19,7 @@ from .calibration import (
     spearman,
 )
 from .compare import Comparison, TaskDelta, compare_runs
+from .dataset import load_tasks, read_records, split_tasks, write_tasks
 from .diagnostics import RunDiagnostics, diagnose_run, diagnose_trajectory
 from .environment import environment_snapshot, file_digest, git_snapshot
 from .environments import (
@@ -76,6 +84,7 @@ from .version import __version__
 __all__ = [
     "AllOfGrader",
     "AnyOfGrader",
+    "BENCHMARK_FORMATS",
     "CalibrationExample",
     "CalibrationReport",
     "CallableUser",
@@ -117,12 +126,15 @@ __all__ = [
     "VarianceComponents",
     "WeightedGrader",
     "__version__",
+    "benchmark_records_from_payload",
+    "benchmark_to_tasks",
     "build_grader",
     "build_perturbations",
     "calibrate_judge",
     "cohen_kappa",
     "compare_runs",
     "default_graders",
+    "detect_benchmark_format",
     "diagnose_run",
     "diagnose_trajectory",
     "distractor",
@@ -131,13 +143,18 @@ __all__ = [
     "formatting_noise",
     "git_snapshot",
     "import_object",
+    "load_tasks",
+    "normalize_benchmark_record",
     "prompt_injection",
+    "read_records",
     "run_conversation",
     "run_environment",
     "run_robustness",
     "run_suite",
     "spearman",
+    "split_tasks",
     "trajectory_from_langsmith",
     "trajectory_from_otel",
     "variance_components",
+    "write_tasks",
 ]

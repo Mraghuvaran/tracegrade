@@ -2,7 +2,8 @@ import json
 
 import pytest
 
-from tracegrade.dataset import load_tasks
+from tracegrade.dataset import load_tasks, split_tasks, write_tasks
+from tracegrade.models import Task
 
 
 def test_load_jsonl(tmp_path):
@@ -85,3 +86,42 @@ def test_load_errors(tmp_path):
     unsupported.write_text("hello", encoding="utf-8")
     with pytest.raises(ValueError):
         load_tasks(unsupported)
+
+
+def test_write_tasks_roundtrip(tmp_path):
+    tasks = [Task(id="a", input="hello"), Task(id="b", input="world", tools=["search"])]
+    path = write_tasks(tasks, tmp_path / "nested" / "out.jsonl")
+    assert path.exists()
+    loaded = load_tasks(path)
+    assert [task.id for task in loaded] == ["a", "b"]
+    assert loaded[1].tools == ["search"]
+
+
+def test_split_tasks_is_deterministic_and_complete():
+    tasks = [Task(id=f"t{i}", input=str(i)) for i in range(10)]
+    first = split_tasks(tasks, ratios=(0.6, 0.2, 0.2), seed=7)
+    second = split_tasks(tasks, ratios=(0.6, 0.2, 0.2), seed=7)
+    assert {name: [t.id for t in items] for name, items in first.items()} == {
+        name: [t.id for t in items] for name, items in second.items()
+    }
+    assert [len(first[name]) for name in ("train", "validation", "test")] == [6, 2, 2]
+    all_ids = [task.id for items in first.values() for task in items]
+    assert sorted(all_ids) == sorted(task.id for task in tasks)
+
+    other = split_tasks(tasks, seed=8)
+    assert [t.id for t in other["train"]] != [t.id for t in first["train"]]
+
+
+def test_split_tasks_validation():
+    tasks = [Task(id="a", input="x")]
+    with pytest.raises(ValueError):
+        split_tasks([])
+    with pytest.raises(ValueError):
+        split_tasks(tasks, ratios=(0.5, 0.5))  # length mismatch with names
+    with pytest.raises(ValueError):
+        split_tasks(tasks, ratios=(0.5, 0.6))
+    with pytest.raises(ValueError):
+        split_tasks(tasks, ratios=(-0.5, 1.5))
+    # Tiny suites do not crash: everything lands somewhere exactly once.
+    tiny = split_tasks(tasks)
+    assert sum(len(items) for items in tiny.values()) == 1
