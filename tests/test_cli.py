@@ -325,3 +325,53 @@ def test_import_benchmark_and_split_commands(tmp_path):
 
     bad = invoke(["import-benchmark", str(source), "--out", str(out), "--format", "nope"])
     assert bad.exit_code == 2
+
+
+def test_cost_command(tmp_path):
+    from tracegrade import GradeResult, RunResult, TaskResult, Trajectory
+    from tracegrade.storage import save_run
+
+    run = RunResult(
+        run_id="cost-run",
+        results=[
+            TaskResult(
+                task_id="a",
+                grades=[GradeResult("g", 1.0, True, "")],
+                trajectory=Trajectory(usage={"input_tokens": 1000, "output_tokens": 500}),
+            ),
+            TaskResult(
+                task_id="b",
+                grades=[GradeResult("g", 0.0, False, "")],
+                trajectory=Trajectory(usage={"input_tokens": 2000, "output_tokens": 1000}),
+            ),
+        ],
+    )
+    path = save_run(run, tmp_path / "run.json")
+    out = tmp_path / "cost.json"
+    result = invoke(["cost", str(path), "--model", "gpt-4o-mini", "--json", str(out)])
+    assert result.exit_code == 0, result.output
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert payload["total_tokens"] == 4500
+    assert payload["trials"] == 2
+    assert payload["cost_per_passed_trial_usd"] == payload["total_cost_usd"]
+
+    overridden = invoke(
+        [
+            "cost",
+            str(path),
+            "--model",
+            "custom",
+            "--input-price",
+            "1",
+            "--output-price",
+            "2",
+            "--json",
+            str(out),
+            "--quiet",
+        ]
+    )
+    assert overridden.exit_code == 0, overridden.output
+    assert json.loads(out.read_text(encoding="utf-8"))["model"] == "custom"
+
+    unknown = invoke(["cost", str(path), "--model", "nope"])
+    assert unknown.exit_code == 2

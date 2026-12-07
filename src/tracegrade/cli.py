@@ -26,6 +26,7 @@ from .grader_registry import (
     import_object,
 )
 from .graders import Grader
+from .pricing import ModelPrice, price_for, run_cost
 from .report import (
     comparison_to_json,
     comparison_to_markdown,
@@ -600,6 +601,65 @@ def variance(
 
     if json_out is not None:
         path = write_text(json_out, json.dumps(components.to_dict(), indent=2, ensure_ascii=False))
+        if quiet:
+            typer.echo(str(path))
+        else:
+            console.print(f"\n[dim]Artifact:[/dim] [green]{path}[/green]")
+
+
+@app.command()
+def cost(
+    run_file: Path = typer.Argument(
+        ..., exists=True, dir_okay=False, readable=True, help="Run artifact (JSON)."
+    ),
+    model: str = typer.Option(..., "--model", "-m", help="Model name used for pricing."),
+    input_price: float | None = typer.Option(
+        None, "--input-price", min=0.0, help="Override USD per 1M input tokens."
+    ),
+    output_price: float | None = typer.Option(
+        None, "--output-price", min=0.0, help="Override USD per 1M output tokens."
+    ),
+    json_out: Path | None = typer.Option(None, "--json", help="Write the cost report JSON."),
+    quiet: bool = typer.Option(False, "--quiet", "-q", help="Only print artifact paths."),
+) -> None:
+    """Price a run: total spend, cost per trial, and cost per passed trial."""
+    try:
+        run_result = load_run(run_file)
+        prices = None
+        if input_price is not None and output_price is not None:
+            prices = {model: ModelPrice(input_price, output_price)}
+        elif input_price is not None or output_price is not None:
+            base = price_for(model)
+            prices = {
+                model: ModelPrice(
+                    input_price if input_price is not None else base.input_per_million,
+                    output_price if output_price is not None else base.output_per_million,
+                )
+            }
+        report = run_cost(run_result, model, prices)
+    except (FileNotFoundError, ValueError) as exc:
+        _fail(str(exc))
+
+    if not quiet:
+        table = Table(title=f"Cost ({report.model})")
+        table.add_column("Metric", style="bold cyan")
+        table.add_column("Value")
+        table.add_row(
+            "Price / 1M tokens",
+            f"${report.price.input_per_million:.2f} in / ${report.price.output_per_million:.2f} out",
+        )
+        table.add_row("Trials / passed", f"{report.trials} / {report.passed_trials}")
+        table.add_row("Tokens", str(report.total_tokens))
+        table.add_row("Total cost", f"${report.total_cost:.4f}")
+        table.add_row("Cost per trial", f"${report.cost_per_trial:.4f}")
+        table.add_row(
+            "Cost per passed trial",
+            "n/a" if report.cost_per_passed_trial is None else f"${report.cost_per_passed_trial:.4f}",
+        )
+        console.print(table)
+
+    if json_out is not None:
+        path = write_text(json_out, json.dumps(report.to_dict(), indent=2, ensure_ascii=False))
         if quiet:
             typer.echo(str(path))
         else:

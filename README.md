@@ -20,6 +20,7 @@ Tracegrade is an open-source Python framework for evaluating AI agents. It recor
 - **Statistically honest** - multi-trial runs report `pass@k`, `pass^k`, bootstrap confidence intervals, paired significance tests, and a minimum detectable effect.
 - **Noise decomposition** - ICC and task-vs-trial variance components tell you how many trials a reliable ranking actually needs.
 - **Robustness testing** - re-run under prompt injection, distractors and formatting noise; get a retention score and the regressed tasks.
+- **Cost economics** - price a run per model and report cost per trial and per *successful* trial, not just token counts.
 - **Trajectory diagnostics** - tool-error and redundant-call rates, tokens per successful trial, and score consistency.
 - **Regression gates** - diff two runs task-by-task and fail CI when an agent change makes something worse.
 - **Local trace viewer** - `tracegrade serve` opens a password-protected web UI for browsing runs, traces, tool calls and grades.
@@ -295,6 +296,16 @@ langsmith_trajectory = trajectory_from_langsmith(json.load(open("langsmith-run.j
 
 OTel import understands OTLP JSON exports and flat span lists, GenAI attributes (`gen_ai.operation.name`, `gen_ai.tool.name`, `gen_ai.output.messages`, token usage), span ordering and error statuses. LangSmith import walks nested `child_runs`, mapping LLM turns to assistant steps and tool runs to tool steps.
 
+## Cost tracking
+
+Token counts are not a budget. `tracegrade cost` prices a run with approximate first-party list prices and reports the unit economics that decide adoption:
+
+```bash
+tracegrade cost .tracegrade/runs/<run>.json --model gpt-4o-mini
+```
+
+You get total spend, cost per trial and cost per *passed* trial - the number to compare when a change buys accuracy with more tokens. Override prices for private or self-hosted models with `--input-price` / `--output-price` (USD per 1M tokens). From Python: `run_cost(run, "gpt-4o-mini")` returns the same report, and `MODEL_PRICES` is a plain dict you can extend.
+
 ## Local trace viewer
 
 ```bash
@@ -390,7 +401,6 @@ Tracegrade's design is informed by recent work on agent-evaluation methodology:
 
 - Hosted dashboard (upload run artifacts, compare across a team)
 - Dataset versioning and cross-team task slicing
-- Cost budgets and per-model pricing
 - More environment adapters (Docker sandbox, browser/WebArena driver)
 
 ## Contributing
