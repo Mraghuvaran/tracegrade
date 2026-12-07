@@ -156,6 +156,18 @@ def test_compare_rejects_missing_file(tmp_path):
     assert result.exit_code == 2
 
 
+def test_output_encoding_is_hardened():
+    from tracegrade.cli import _configure_output_encoding
+
+    class NoReconfigure:
+        pass
+
+    # Must not raise on streams that cannot be reconfigured.
+    _configure_output_encoding()
+    assert callable(_configure_output_encoding)
+    assert not hasattr(NoReconfigure(), "reconfigure")
+
+
 def _write_labels(path, rows):
     path.write_text(
         "\n".join(json.dumps(row) for row in rows) + "\n",

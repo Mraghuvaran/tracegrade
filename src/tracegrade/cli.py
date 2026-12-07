@@ -825,6 +825,24 @@ def serve(
     )
 
 
+def _configure_output_encoding() -> None:
+    """Make console output survive legacy terminals.
+
+    Windows consoles default to a code page such as cp1252, where characters
+    like ``Δ`` are unencodable and raise ``UnicodeEncodeError`` mid-table.
+    Reconfiguring to UTF-8 with replacement keeps reports readable instead of
+    crashing. Streams without ``reconfigure`` (test doubles, pipes) are skipped.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):  # pragma: no cover - exotic streams
+            pass
+
+
 def main() -> None:
     """Console entry point with broken-pipe protection.
 
@@ -832,6 +850,7 @@ def main() -> None:
     raises ``BrokenPipeError`` on POSIX and a plain ``OSError`` from rich's
     Windows renderer on Windows. Neither should print a traceback.
     """
+    _configure_output_encoding()
     try:
         app()
     except (BrokenPipeError, OSError) as exc:
