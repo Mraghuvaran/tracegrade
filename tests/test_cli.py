@@ -380,6 +380,85 @@ def test_insights_command(tmp_path):
     assert payload["latency"]["max"] == 2.0
 
 
+def test_slices_and_contamination_commands(tmp_path):
+    from tracegrade import GradeResult, RunResult, TaskResult
+    from tracegrade.storage import save_run
+
+    run = RunResult(
+        run_id="slice-run",
+        results=[
+            TaskResult(
+                task_id="a",
+                grades=[GradeResult("g", 1.0, True)],
+                metadata={"split": "train"},
+            ),
+            TaskResult(
+                task_id="b",
+                grades=[GradeResult("g", 0.0, False)],
+                metadata={"split": "test"},
+            ),
+        ],
+    )
+    path = save_run(run, tmp_path / "run.json")
+
+    listed = invoke(["slices", str(path), "--list"])
+    assert listed.exit_code == 0, listed.output
+    assert "split" in listed.output
+
+    out = tmp_path / "slices.json"
+    result = invoke(["slices", str(path), "--by", "split", "--json", str(out)])
+    assert result.exit_code == 0, result.output
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert sorted(payload["slices"]) == ["test", "train"]
+    assert "std" not in payload["slices"]["train"]
+
+    bad_key = invoke(["slices", str(path), "--by", "nope"])
+    assert bad_key.exit_code == 2
+
+    # Contamination: one verbatim task, one clean task.
+    leaked = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu"
+    tasks_file = tmp_path / "tasks.jsonl"
+    tasks_file.write_text(
+        json.dumps({"id": "leaked", "input": leaked})
+        + "\n"
+        + json.dumps({"id": "clean", "input": "completely different wording about widgets"})
+        + "\n",
+        encoding="utf-8",
+    )
+    corpus = tmp_path / "corpus.txt"
+    corpus.write_text(f"intro {leaked} outro", encoding="utf-8")
+
+    report_file = tmp_path / "contam.json"
+    check = invoke(
+        [
+            "contamination",
+            str(tasks_file),
+            "--corpus",
+            str(corpus),
+            "--ngram",
+            "5",
+            "--json",
+            str(report_file),
+        ]
+    )
+    assert check.exit_code == 0, check.output
+    data = json.loads(report_file.read_text(encoding="utf-8"))
+    assert data["flagged"] == ["leaked"]
+
+    gated = invoke(
+        [
+            "contamination",
+            str(tasks_file),
+            "--corpus",
+            str(corpus),
+            "--ngram",
+            "5",
+            "--fail-on-contamination",
+        ]
+    )
+    assert gated.exit_code == 1
+
+
 def test_cost_command(tmp_path):
     from tracegrade import GradeResult, RunResult, TaskResult, Trajectory
     from tracegrade.storage import save_run

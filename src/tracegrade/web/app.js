@@ -13,6 +13,8 @@ const state = {
   task: null,
   compare: null,
   compareParams: { baseline: "", candidate: "", threshold: "0" },
+  slices: null,
+  sliceKey: null,
   filter: "",
   suite: "all",
   sort: { key: "when", dir: "desc" },
@@ -189,6 +191,26 @@ async function loadInsights(runId) {
   }
 }
 
+function preferredSliceKey(keys) {
+  if (!keys || !keys.length) return null;
+  return keys.includes("split") ? "split" : keys[0];
+}
+
+async function loadSlices(runId, key) {
+  if (!key) return;
+  if (state.slices && state.slices.run_id === runId && state.slices.key === key) return;
+  state.slices = null;
+  state.sliceKey = key;
+  try {
+    const data = await api(
+      `/api/runs/${encodeURIComponent(runId)}/slices?by=${encodeURIComponent(key)}`,
+    );
+    state.slices = { ...data, run_id: runId };
+  } catch {
+    state.slices = null;
+  }
+}
+
 async function loadCompare(params) {
   if (!state.runs || state.runs.length === 0) {
     state.compare = null;
@@ -211,6 +233,14 @@ async function route() {
     if (!state.runs) await refreshRuns();
     if (view.name === "run" || view.name === "task") await loadRun(view.runId);
     if (view.name === "run" || view.name === "task") await loadInsights(view.runId);
+    if (view.name === "run" || view.name === "task") {
+      const keys = state.insights && state.insights.slice_keys ? state.insights.slice_keys : [];
+      if (keys.length) {
+        const preferred = preferredSliceKey(keys);
+        const key = state.sliceKey && keys.includes(state.sliceKey) ? state.sliceKey : preferred;
+        await loadSlices(view.runId, key);
+      }
+    }
     if (view.name === "task") await loadTask(view.taskId);
     if (view.name === "compare") await loadCompare(view.params);
     if (view.name === "leaderboard") await loadLeaderboard();
@@ -602,6 +632,73 @@ function signalCard(title, note, body, foot = "") {
   </article>`;
 }
 
+function sliceRow(name, row) {
+  return `<div class="slice-row">
+    <span class="slice-name">${esc(name)}</span>
+    <span class="num">${row.tasks}</span>
+    <span class="num">${row.trials}</span>
+    <span class="meter"><progress class="meter-track ${meterTone(row.pass_rate)}" max="100" value="${(row.pass_rate * 100).toFixed(1)}"></progress><span class="meter-value">${fmtPct(row.pass_rate)}</span></span>
+    <span class="slice-band">${ciBand(row.mean_score_ci[0], row.mean_score_ci[1], row.mean_score, {
+      label: `score interval for ${name}`,
+    })}</span>
+    <span class="num">${fmtScore(row.mean_score)}</span>
+  </div>`;
+}
+
+function slicePanel() {
+  const insights = state.insights;
+  const keys = insights && insights.slice_keys ? insights.slice_keys : [];
+  if (!keys.length) return "";
+  const key = state.sliceKey || keys[0];
+  const data = state.slices && state.slices.key === key ? state.slices : null;
+  const rows = data ? Object.entries(data.slices || {}) : [];
+  const worst = rows.length
+    ? rows.reduce((acc, entry) => (entry[1].pass_rate < acc[1].pass_rate ? entry : acc))
+    : null;
+  return `<section class="signal slice-panel">
+    <div class="signal-head">
+      <h2>Slices</h2>
+      <div class="slice-controls">
+        <label for="slice-key">Group by</label>
+        <select id="slice-key" data-slice-key>
+          ${keys
+            .map(
+              (option) =>
+                `<option value="${esc(option)}"${option === key ? " selected" : ""}>${esc(option)}</option>`,
+            )
+            .join("")}
+        </select>
+        ${
+          data
+            ? `<span class="slice-pooled">pooled <b>${fmtScore(data.pooled_mean)}</b> · stratified 95% CI ${fmtScore(data.ci[0])} – ${fmtScore(data.ci[1])}</span>`
+            : ""
+        }
+      </div>
+    </div>
+    <div class="slice-table">
+      <div class="slice-row head" aria-hidden="true">
+        <span>Slice</span><span class="num">Tasks</span><span class="num">Trials</span>
+        <span>Pass rate</span><span>Score CI</span><span class="num">Score</span>
+      </div>
+      ${
+        data
+          ? rows
+              .map(
+                ([name, row]) =>
+                  `${sliceRow(name, row)}${worst && name === worst[0] ? "" : ""}`,
+              )
+              .join("")
+          : skeletonLines(3)
+      }
+    </div>
+    ${
+      worst
+        ? `<p class="slice-note">Weakest slice: <b>${esc(worst[0])}</b> at ${fmtPct(worst[1].pass_rate)} — the pooled number hides this.</p>`
+        : ""
+    }
+  </section>`;
+}
+
 function signalPanel() {
   const data = state.insights;
   if (!data) return "";
@@ -747,6 +844,7 @@ function runView() {
     ${metric("Tokens", compact(summary.total_tokens), `${summary.total_tool_calls || 0} tool calls`)}
   </div>
   ${signalPanel()}
+  ${slicePanel()}
   <div class="run-body">
     <section class="pane task-pane">
       <div class="pane-head"><span>Tasks</span><span>${state.tasks.length}</span></div>
@@ -1099,6 +1197,15 @@ document.addEventListener("input", (event) => {
 });
 
 document.addEventListener("change", (event) => {
+  if (event.target.matches("[data-slice-key]")) {
+    const view = parseHash();
+    const key = event.target.value;
+    if (view.runId) {
+      state.slices = null;
+      loadSlices(view.runId, key).then(() => render());
+    }
+    return;
+  }
   if (!event.target.matches("[data-compare-control]")) return;
   const baseline = document.getElementById("compare-baseline").value;
   const candidate = document.getElementById("compare-candidate").value;

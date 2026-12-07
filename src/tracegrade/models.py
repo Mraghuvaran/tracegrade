@@ -253,6 +253,7 @@ class TaskResult:
     grades: list[GradeResult] = field(default_factory=list)
     latency_s: float = 0.0
     error: str | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     @property
     def score(self) -> float:
@@ -274,6 +275,7 @@ class TaskResult:
             "grades": [g.to_dict() for g in self.grades],
             "latency_s": self.latency_s,
             "error": self.error,
+            "metadata": _clean_mapping(self.metadata),
             "score": self.score,
             "passed": self.passed,
         }
@@ -287,6 +289,7 @@ class TaskResult:
             grades=[GradeResult.from_dict(g) for g in data.get("grades") or []],
             latency_s=float(data.get("latency_s", 0.0)),
             error=data.get("error"),
+            metadata=_clean_mapping(data.get("metadata")),
         )
 
 

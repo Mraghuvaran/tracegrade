@@ -16,6 +16,7 @@ from . import __version__
 from .benchmarks import BENCHMARK_FORMATS, benchmark_records_from_payload, benchmark_to_tasks
 from .calibration import CalibrationExample, calibrate_judge
 from .compare import compare_runs
+from .contamination import contamination_report
 from .dataset import load_tasks, read_records, split_tasks, write_tasks
 from .diagnostics import diagnose_run
 from .environment import environment_snapshot
@@ -42,6 +43,7 @@ from .report import (
 )
 from .robustness import build_perturbations, run_robustness
 from .runner import run_suite
+from .slices import metadata_keys, slice_run, stratified_summary, worst_slice
 from .storage import DEFAULT_RUNS_DIR, load_run, save_run
 from .variance import variance_components
 
@@ -665,6 +667,131 @@ def insights(
             typer.echo(str(path))
         else:
             console.print(f"\n[dim]Artifact:[/dim] [green]{path}[/green]")
+
+
+@app.command()
+def slices(
+    run_file: Path = typer.Argument(
+        ..., exists=True, dir_okay=False, readable=True, help="Run artifact (JSON)."
+    ),
+    by: str | None = typer.Option(
+        None, "--by", "-b", help="Metadata key to slice by (default: first available)."
+    ),
+    list_keys: bool = typer.Option(False, "--list", help="List sliceable metadata keys and exit."),
+    json_out: Path | None = typer.Option(None, "--json", help="Write the slice report JSON."),
+    quiet: bool = typer.Option(False, "--quiet", "-q", help="Only print artifact paths."),
+) -> None:
+    """Per-slice metrics with a stratified confidence interval."""
+    try:
+        run_result = load_run(run_file)
+    except (FileNotFoundError, ValueError) as exc:
+        _fail(str(exc))
+
+    keys = metadata_keys(run_result)
+    if list_keys:
+        if not keys:
+            console.print("[yellow]No task metadata recorded in this run.[/yellow]")
+        for key in keys:
+            console.print(key)
+        return
+    if not keys:
+        _fail("this run has no task metadata; tag tasks with metadata to slice them")
+    key = by or keys[0]
+    if key not in keys:
+        _fail(f"unknown slice key {key!r}; available: {', '.join(keys)}")
+
+    try:
+        summary = stratified_summary(run_result, key)
+    except ValueError as exc:
+        _fail(str(exc))
+    report = slice_run(run_result, key)
+    worst = worst_slice(report)
+
+    if not quiet:
+        table = Table(title=f"Slices by {key} (stratified 95% CI {summary['ci'][0]:.3f} - {summary['ci'][1]:.3f})")
+        table.add_column("Slice", style="bold cyan")
+        table.add_column("Tasks", justify="right")
+        table.add_column("Trials", justify="right")
+        table.add_column("Pass rate", justify="right")
+        table.add_column("Mean score", justify="right")
+        table.add_column("Score CI", justify="right")
+        for name, metrics in report.items():
+            marker = " <- worst" if worst is not None and name == worst.name else ""
+            table.add_row(
+                f"{name}{marker}",
+                str(metrics.tasks),
+                str(metrics.trials),
+                f"{metrics.pass_rate:.1%}",
+                f"{metrics.mean_score:.3f}",
+                f"{metrics.mean_score_ci[0]:.2f} - {metrics.mean_score_ci[1]:.2f}",
+            )
+        console.print(table)
+        console.print(f"[dim]Pooled mean {summary['pooled_mean']:.3f} across {len(report)} slices[/dim]")
+
+    if json_out is not None:
+        path = write_text(json_out, json.dumps(summary, indent=2, ensure_ascii=False))
+        if quiet:
+            typer.echo(str(path))
+        else:
+            console.print(f"\n[dim]Artifact:[/dim] [green]{path}[/green]")
+
+
+@app.command()
+def contamination(
+    tasks_path: Path = typer.Argument(
+        ..., exists=True, dir_okay=False, readable=True, help="Task suite file."
+    ),
+    corpus: Path = typer.Option(
+        ..., "--corpus", "-c", exists=True, dir_okay=False, readable=True,
+        help="Reference corpus to check for overlap (training dump, crawl, outputs).",
+    ),
+    ngram: int = typer.Option(13, "--ngram", "-n", min=1, help="N-gram size."),
+    threshold: float = typer.Option(
+        0.5, "--threshold", "-t", min=0.01, max=1.0, help="Overlap fraction that flags a task."
+    ),
+    fail_on_contamination: bool = typer.Option(
+        False, "--fail-on-contamination", help="Exit with code 1 when any task is flagged."
+    ),
+    json_out: Path | None = typer.Option(None, "--json", help="Write the contamination report JSON."),
+    quiet: bool = typer.Option(False, "--quiet", "-q", help="Only print artifact paths."),
+) -> None:
+    """Check task inputs for n-gram overlap with a reference corpus."""
+    try:
+        task_list = load_tasks(tasks_path)
+        report = contamination_report(task_list, corpus, n=ngram, threshold=threshold)
+    except (FileNotFoundError, ValueError) as exc:
+        _fail(str(exc))
+
+    if not quiet:
+        table = Table(title=f"Contamination (n={ngram}, threshold={threshold:.2f})")
+        table.add_column("Task", style="bold cyan")
+        table.add_column("Overlap", justify="right")
+        table.add_column("Matched", justify="right")
+        table.add_column("Status")
+        for item in sorted(report.tasks, key=lambda row: row.overlap, reverse=True)[:15]:
+            status = "[red]FLAGGED[/red]" if item.flagged else "[green]clean[/green]"
+            table.add_row(
+                item.task_id,
+                f"{item.overlap:.1%}",
+                f"{item.matched_ngrams}/{item.total_ngrams}",
+                status,
+            )
+        console.print(table)
+        console.print(
+            f"[bold]{len(report.flagged)}[/bold] of {report.checked} checked tasks flagged "
+            f"(max overlap {report.max_overlap:.1%}, corpus {report.corpus_ngrams} n-grams)"
+        )
+
+    if json_out is not None:
+        path = write_text(json_out, json.dumps(report.to_dict(), indent=2, ensure_ascii=False))
+        if quiet:
+            typer.echo(str(path))
+        else:
+            console.print(f"\n[dim]Artifact:[/dim] [green]{path}[/green]")
+
+    if fail_on_contamination and report.flagged:
+        err_console.print(f"[bold red]{len(report.flagged)} contaminated task(s) detected[/bold red]")
+        raise typer.Exit(1)
 
 
 @app.command()

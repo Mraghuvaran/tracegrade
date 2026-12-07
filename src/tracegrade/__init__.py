@@ -19,6 +19,14 @@ from .calibration import (
     spearman,
 )
 from .compare import Comparison, TaskDelta, compare_runs
+from .contamination import (
+    ContaminationReport,
+    TaskContamination,
+    containment,
+    contamination_report,
+    ngrams,
+    tokenize,
+)
 from .dataset import load_tasks, read_records, split_tasks, write_tasks
 from .diagnostics import RunDiagnostics, diagnose_run, diagnose_trajectory
 from .environment import environment_snapshot, file_digest, git_snapshot
@@ -90,6 +98,14 @@ from .simulations import (
     UserSimulator,
     run_conversation,
 )
+from .slices import (
+    UNTAGGED,
+    SliceMetrics,
+    metadata_keys,
+    slice_run,
+    stratified_summary,
+    worst_slice,
+)
 from .variance import VarianceComponents, variance_components
 from .version import __version__
 
@@ -102,6 +118,7 @@ __all__ = [
     "CallableUser",
     "Comparison",
     "ContainsGrader",
+    "ContaminationReport",
     "ConversationResult",
     "Environment",
     "EnvironmentResult",
@@ -127,12 +144,14 @@ __all__ = [
     "RunResult",
     "ScriptedUser",
     "SequentialDecision",
+    "SliceMetrics",
     "Step",
     "StepEfficiencyGrader",
     "SubprocessEnvironment",
     "SubprocessGrader",
     "Task",
     "TaskAggregate",
+    "TaskContamination",
     "TaskDelta",
     "TaskResult",
     "ToolArgsGrader",
@@ -140,6 +159,7 @@ __all__ = [
     "ToolSequenceGrader",
     "Trajectory",
     "UserSimulator",
+    "UNTAGGED",
     "VarianceComponents",
     "WeightedGrader",
     "__version__",
@@ -151,6 +171,8 @@ __all__ = [
     "calibrate_judge",
     "cohen_kappa",
     "compare_runs",
+    "containment",
+    "contamination_report",
     "cost_of",
     "default_graders",
     "detect_benchmark_format",
@@ -163,6 +185,8 @@ __all__ = [
     "git_snapshot",
     "import_object",
     "load_tasks",
+    "metadata_keys",
+    "ngrams",
     "normalize_benchmark_record",
     "paired_deltas",
     "price_for",
@@ -176,12 +200,16 @@ __all__ = [
     "run_suite",
     "sequential_decision",
     "sign_flip_test",
+    "slice_run",
     "spearman",
     "split_tasks",
     "stratified_bootstrap_ci",
+    "stratified_summary",
+    "tokenize",
     "trajectory_from_langsmith",
     "trajectory_from_otel",
     "tost_equivalence",
     "variance_components",
+    "worst_slice",
     "write_tasks",
 ]

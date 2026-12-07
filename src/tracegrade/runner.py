@@ -65,6 +65,7 @@ def _run_one(
         grades=grades,
         latency_s=latency,
         error=error,
+        metadata=dict(task.metadata),
     )
 
 

@@ -21,6 +21,7 @@ from typing import Any
 from .diagnostics import diagnose_run
 from .models import RunResult
 from .pricing import run_cost
+from .slices import metadata_keys
 from .stats import bootstrap_ci, mean, percentile
 from .variance import variance_components
 
@@ -133,6 +134,7 @@ def run_insights(run: RunResult) -> dict[str, Any]:
         "latency": _latency(run),
         "errors": _errors(run),
         "tasks": _tasks(run),
+        "slice_keys": metadata_keys(run),
         "tool_hygiene": (
             {
                 "calls": diagnostics.tool_calls,

@@ -23,6 +23,8 @@ Tracegrade is an open-source Python framework for evaluating AI agents. It recor
 - **Cost economics** - price a run per model and report cost per trial and per *successful* trial, not just token counts.
 - **Decision-grade analytics** - one `insights` payload (and viewer panel) with ICC reliability, cost per pass, failure anatomy, latency percentiles and confidence bands.
 - **Inference beyond p-values** - sign-flip permutation tests, TOST equivalence ("no meaningful change"), stratified bootstrap and group-sequential stopping rules.
+- **Task slices** - per-slice metrics by any metadata tag (`split`, `difficulty`, `domain`) with a stratified confidence interval, so a pooled average cannot hide a weak slice.
+- **Contamination checks** - n-gram overlap between task inputs and a reference corpus, with a CI gate.
 - **Trajectory diagnostics** - tool-error and redundant-call rates, tokens per successful trial, and score consistency.
 - **Regression gates** - diff two runs task-by-task and fail CI when an agent change makes something worse.
 - **Local trace viewer** - `tracegrade serve` opens a password-protected web UI for browsing runs, traces, tool calls and grades.
@@ -251,6 +253,33 @@ sequential_decision(p_value=0.02, look=2, planned_looks=4)  # may we stop early?
 
 The viewer's Compare view surfaces all four in a decision strip above the task table.
 
+## Task slices
+
+A suite average hides where an agent fails. Tag tasks with metadata and slice:
+
+```json
+{"id": "multi-hop", "input": "...", "metadata": {"split": "test", "difficulty": "hard"}}
+```
+
+```bash
+tracegrade slices .tracegrade/runs/<run>.json --by split
+tracegrade slices .tracegrade/runs/<run>.json --list        # available keys
+tracegrade slices .tracegrade/runs/<run>.json --by difficulty --json slices.json
+```
+
+Each slice reports tasks, trials, pass rate, mean score and its own bootstrap interval, plus a **stratified** pooled interval computed by resampling inside each slice. Per-trial metadata is recorded from 0.9.0 onward; older artifacts can be sliced by passing the suite's tasks to `slice_run(run, "split", tasks=tasks)`. The viewer shows the same table with a `Group by` selector.
+
+## Contamination checks
+
+A benchmark stops measuring capability once its answers leak into training. Check literal overlap between task inputs and a reference corpus:
+
+```bash
+tracegrade contamination tasks.jsonl --corpus training-dump.txt --ngram 13 --threshold 0.5
+tracegrade contamination tasks.jsonl --corpus crawl.txt --fail-on-contamination   # CI gate
+```
+
+Overlap is `|task n-grams ∩ corpus n-grams| / |task n-grams|`, reported per task with a matched sample so a flag is reviewable. Exact n-gram overlap is a conservative signal: paraphrased leakage will not be caught, and a short shared boilerplate phrase can be. Tasks shorter than `n` tokens are reported as unchecked rather than as 0% overlap.
+
 ## Robustness testing
 
 A pass rate on the original tasks says nothing about behaviour when the input changes. `tracegrade robust` re-runs the suite under deterministic perturbations and reports retained performance:
@@ -342,13 +371,14 @@ A local, password-protected web UI over `.tracegrade/runs`:
 - leaderboard ranking every agent by mean pass rate across runs;
 - a command palette (`Ctrl/Cmd+K`) for jumping to runs and views;
 - **signal panel** per run: ICC reliability gauge with trials-needed projection, unit economics (cost per passed trial), failure anatomy by grader, latency percentiles, and confidence-interval bands for pass rate and mean score;
+- **slice panel** per run: group by any metadata tag and compare pass rates, scores and intervals across slices;
 - per-task confidence bands, and a trace inspector with every trial, step, tool call, argument payload, grade and rationale;
 - run comparison view with regressions highlighted;
 - no external services, no telemetry, and every asset served locally.
 
 The login password is printed in the terminal at startup (or pass `--password`, or set `TRACEGRADE_PASSWORD`). Sessions are HMAC-signed, HttpOnly and SameSite=Strict; the server binds to loopback by default.
 
-The same analytics are available as JSON at `GET /api/runs/<run_id>/insights` (reliability, cost, latency, failure anatomy and per-task intervals), and from Python via `run_insights(run)`.
+The same analytics are available as JSON at `GET /api/runs/<run_id>/insights` (reliability, cost, latency, failure anatomy and per-task intervals), at `GET /api/runs/<run_id>/slices?by=split` for per-slice metrics, and from Python via `run_insights(run)` and `slice_run(run, key)`.
 
 ## Compare runs and gate CI
 

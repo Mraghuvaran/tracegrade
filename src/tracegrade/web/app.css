@@ -1159,6 +1159,92 @@ a.run-row:hover {
   color: var(--muted);
 }
 
+.slice-controls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.slice-controls label {
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.slice-controls select {
+  padding: 4px 8px;
+  border: 1px solid var(--line-bright);
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.slice-pooled {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.slice-pooled b {
+  color: var(--text);
+}
+
+.slice-table {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.slice-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 1.4fr) 56px 56px minmax(120px, 1.2fr) 92px 56px;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.slice-row:last-child {
+  border-bottom: 0;
+}
+
+.slice-row.head {
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.slice-name {
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slice-band .ci-band {
+  width: 92px;
+}
+
+.slice-note {
+  margin: 8px 2px 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.slice-note b {
+  color: var(--warn);
+  font-family: var(--mono);
+}
+
 .run-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);

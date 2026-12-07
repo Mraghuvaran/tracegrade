@@ -33,6 +33,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 from . import __version__
 from .compare import compare_runs
 from .insights import run_insights
+from .slices import metadata_keys, stratified_summary
 from .storage import DEFAULT_RUNS_DIR, list_runs, load_run
 
 SESSION_COOKIE = "tracegrade_session"
@@ -352,7 +353,7 @@ class ViewerHandler(BaseHTTPRequestHandler):
             self._json({"leaderboard": _leaderboard(self.store.all())})
             return
         if path.startswith("/api/runs/") and method == "GET":
-            self._handle_run_api(path)
+            self._handle_run_api(path, query)
             return
         if path == "/api/compare" and method == "GET":
             self._compare(query)
@@ -387,7 +388,7 @@ class ViewerHandler(BaseHTTPRequestHandler):
             },
         )
 
-    def _handle_run_api(self, path: str) -> None:
+    def _handle_run_api(self, path: str, query: dict[str, list[str]]) -> None:
         parts = [unquote(part) for part in path.split("/") if part]
         # ["api", "runs", run_id] or ["api", "runs", run_id, "tasks", task_id]
         run = self.store.get(parts[2]) if len(parts) >= 3 else None
@@ -409,6 +410,29 @@ class ViewerHandler(BaseHTTPRequestHandler):
             return
         if len(parts) == 4 and parts[3] == "insights":
             self._json(run_insights(run))
+            return
+        if len(parts) == 4 and parts[3] == "slices":
+            keys = metadata_keys(run)
+            if not keys:
+                self._error(
+                    HTTPStatus.NOT_FOUND,
+                    "this run has no task metadata; tag tasks to slice them",
+                )
+                return
+            key = (query.get("by") or keys[:1])[0]
+            if key not in keys:
+                self._error(
+                    HTTPStatus.BAD_REQUEST,
+                    f"unknown slice key {key!r}; available: {', '.join(keys)}",
+                )
+                return
+            try:
+                payload = stratified_summary(run, key)
+            except ValueError as exc:
+                self._error(HTTPStatus.BAD_REQUEST, str(exc))
+                return
+            payload["keys"] = keys
+            self._json(payload)
             return
         if len(parts) == 5 and parts[3] == "tasks":
             task_id = parts[4]

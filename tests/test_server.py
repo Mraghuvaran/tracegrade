@@ -221,6 +221,64 @@ def test_insights_api(tmp_path):
         thread.join(timeout=5)
 
 
+def test_slices_api(tmp_path):
+    tagged = RunResult(
+        run_id="run-tagged",
+        suite_name="demo",
+        agent="agent:fn",
+        results=[
+            TaskResult(
+                task_id="easy-1",
+                trial=trial,
+                grades=[GradeResult("g", 1.0, True, "ok")],
+                metadata={"split": "train", "difficulty": "easy"},
+            )
+            for trial in range(2)
+        ]
+        + [
+            TaskResult(
+                task_id="hard-1",
+                trial=trial,
+                grades=[GradeResult("g", 0.0, False, "nope")],
+                metadata={"split": "test", "difficulty": "hard"},
+            )
+            for trial in range(2)
+        ],
+    )
+    save_run(tagged, tmp_path / "tagged.json")
+    server, password = create_server(port=0, runs_dir=tmp_path, password="secret")
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        opener = new_opener()
+        login(opener, base, password)
+
+        status, insights = call(opener, f"{base}/api/runs/run-tagged/insights")
+        assert status == 200
+        assert insights["slice_keys"] == ["difficulty", "split"]
+
+        status, payload = call(opener, f"{base}/api/runs/run-tagged/slices?by=split")
+        assert status == 200
+        assert payload["key"] == "split"
+        assert payload["keys"] == ["difficulty", "split"]
+        assert sorted(payload["slices"]) == ["test", "train"]
+        assert payload["slices"]["train"]["pass_rate"] == 1.0
+        assert payload["slices"]["test"]["pass_rate"] == 0.0
+        assert len(payload["ci"]) == 2
+
+        status, bad = call(opener, f"{base}/api/runs/run-tagged/slices?by=nope")
+        assert status == 400
+        assert "unknown slice key" in bad["error"]
+
+        status, _ = call(opener, f"{base}/api/runs/run-abc/slices?by=split")
+        assert status == 404
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
 def test_static_index_and_traversal(viewer):
     base, _password = viewer
     with urllib.request.urlopen(f"{base}/", timeout=10) as response:
