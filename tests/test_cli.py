@@ -1,0 +1,135 @@
+import json
+import sys
+
+from typer.testing import CliRunner
+
+from tracegrade.cli import app
+
+runner = CliRunner()
+
+
+def invoke(args, **kwargs):
+    return runner.invoke(app, args, **kwargs)
+
+
+def test_version():
+    result = invoke(["version"])
+    assert result.exit_code == 0
+    assert "tracegrade 0.1.0" in result.output
+
+
+def test_list_graders():
+    result = invoke(["list-graders"])
+    assert result.exit_code == 0
+    assert "tool_sequence" in result.output
+    assert "llm_judge" in result.output
+
+
+def test_init_and_run_end_to_end(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    result = invoke(["init", "."])
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "tasks.jsonl").exists()
+    assert (tmp_path / "agent.py").exists()
+
+    again = invoke(["init", "."])
+    assert again.exit_code == 2
+    forced = invoke(["init", ".", "--force"])
+    assert forced.exit_code == 0
+
+    sys.modules.pop("agent", None)
+    run_file = tmp_path / "run.json"
+    result = invoke(
+        [
+            "run",
+            "tasks.jsonl",
+            "--agent",
+            "agent:my_agent",
+            "--output",
+            str(run_file),
+            "--trials",
+            "2",
+            "--tag",
+            "model=toy",
+            "--quiet",
+        ]
+    )
+    assert result.exit_code == 0, result.output
+    assert run_file.exists()
+    data = json.loads(run_file.read_text(encoding="utf-8"))
+    assert data["summary"]["pass_rate"] == 1.0
+    assert data["metadata"] == {"model": "toy"}
+    assert data["summary"]["trials"] == 6
+
+    candidate = tmp_path / "candidate.json"
+    data["results"][0]["grades"][0]["passed"] = False
+    data["results"][0]["grades"][0]["score"] = 0.0
+    candidate.write_text(json.dumps(data), encoding="utf-8")
+
+    gate = invoke(
+        ["compare", str(run_file), str(candidate), "--fail-on-regression", "--quiet"]
+    )
+    assert gate.exit_code == 1, gate.output
+
+    no_gate = invoke(["compare", str(run_file), str(candidate), "--quiet"])
+    assert no_gate.exit_code == 0
+
+    report_html = tmp_path / "report.html"
+    report_md = tmp_path / "report.md"
+    report = invoke(
+        [
+            "report",
+            str(run_file),
+            "--html",
+            str(report_html),
+            "--markdown",
+            str(report_md),
+            "--quiet",
+        ]
+    )
+    assert report.exit_code == 0, report.output
+    html = report_html.read_text(encoding="utf-8")
+    assert "<!doctype html>" in html
+    assert "capital-france" in html
+    assert "# Tracegrade run" in report_md.read_text(encoding="utf-8")
+
+
+def test_run_rejects_bad_agent(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    invoke(["init", "."])
+    sys.modules.pop("agent", None)
+    result = invoke(["run", "tasks.jsonl", "--agent", "agent:does_not_exist", "--no-save"])
+    assert result.exit_code == 2
+
+
+def test_run_rejects_bad_grader(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    invoke(["init", "."])
+    sys.modules.pop("agent", None)
+    result = invoke(
+        [
+            "run",
+            "tasks.jsonl",
+            "--agent",
+            "agent:my_agent",
+            "--grader",
+            "not_a_grader",
+            "--no-save",
+        ]
+    )
+    assert result.exit_code == 2
+
+
+def test_run_rejects_bad_tag(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    invoke(["init", "."])
+    sys.modules.pop("agent", None)
+    result = invoke(
+        ["run", "tasks.jsonl", "--agent", "agent:my_agent", "--tag", "oops", "--no-save"]
+    )
+    assert result.exit_code == 2
+
+
+def test_compare_rejects_missing_file(tmp_path):
+    result = invoke(["compare", str(tmp_path / "a.json"), str(tmp_path / "b.json")])
+    assert result.exit_code == 2

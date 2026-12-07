@@ -1,0 +1,367 @@
+"""The ``tracegrade`` command line interface."""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+import typer
+from rich.console import Console
+from rich.table import Table
+
+from . import __version__
+from .compare import compare_runs
+from .dataset import load_tasks
+from .grader_registry import (
+    GRADER_DESCRIPTIONS,
+    GRADER_REGISTRY,
+    build_grader,
+    import_object,
+)
+from .graders import Grader
+from .report import (
+    comparison_to_json,
+    comparison_to_markdown,
+    print_comparison,
+    print_run,
+    run_to_html,
+    run_to_json,
+    run_to_markdown,
+    write_text,
+)
+from .runner import run_suite
+from .storage import load_run, save_run
+
+app = typer.Typer(
+    add_completion=False,
+    no_args_is_help=True,
+    help="Tracegrade - trajectory-level evals for AI agents.",
+)
+console = Console()
+err_console = Console(stderr=True)
+
+INIT_TASKS = """\
+{"id": "capital-france", "input": "What is the capital of France?", "expected": {"contains": ["Paris"]}, "graders": [{"type": "contains", "needles": ["Paris"]}]}
+{"id": "weather-tool", "input": "Check the weather in Paris and summarize it.", "tools": ["get_weather"], "graders": [{"type": "tool_sequence", "expected": ["get_weather"], "mode": "subset"}, {"type": "max_steps", "max_steps": 4}]}
+{"id": "json-extract", "input": "Return the city and country as JSON: Paris, France.", "graders": [{"type": "json_valid"}, {"type": "json", "expected": {"city": "Paris", "country": "France"}}]}
+"""
+
+INIT_AGENT = '''\
+"""Example Tracegrade agent - replace this with your real agent."""
+
+from tracegrade import Task, ToolCall, Trajectory
+
+
+def my_agent(task: Task) -> Trajectory:
+    """A tiny rule-based agent so the example runs without an API key."""
+    prompt = task.prompt.lower()
+    trajectory = Trajectory()
+
+    if "weather" in prompt:
+        trajectory.add_step(
+            role="assistant",
+            content="Checking the weather.",
+            tool_calls=[ToolCall(name="get_weather", arguments={"city": "Paris"})],
+        )
+        trajectory.add_step(role="tool", content="Sunny, 21C in Paris.")
+
+    if "capital of france" in prompt:
+        answer = "The capital of France is Paris."
+    elif "weather" in prompt:
+        answer = "It is sunny and 21C in Paris."
+    elif "json" in prompt:
+        answer = '{"city": "Paris", "country": "France"}'
+    else:
+        answer = f"I do not know how to answer: {task.prompt}"
+
+    trajectory.add_step(role="assistant", content=answer)
+    trajectory.final_answer = answer
+    return trajectory
+'''
+
+
+def _fail(message: str, code: int = 2) -> Any:
+    err_console.print(f"[bold red]error:[/bold red] {message}")
+    raise typer.Exit(code)
+
+
+def _ensure_cwd_on_path() -> None:
+    """Make local agent modules importable when running via a console script."""
+    cwd = str(Path.cwd())
+    if cwd not in sys.path:
+        sys.path.insert(0, cwd)
+
+
+def _parse_grader_spec(spec: str) -> Any:
+    spec = spec.strip()
+    if spec.startswith("{"):
+        try:
+            return json.loads(spec)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"invalid JSON grader spec: {exc}") from exc
+    return {"type": spec}
+
+
+def _parse_tags(tags: list[str] | None) -> dict[str, str]:
+    metadata: dict[str, str] = {}
+    for tag in tags or []:
+        if "=" not in tag:
+            raise ValueError(f"--tag must be key=value, got {tag!r}")
+        key, _, value = tag.partition("=")
+        if not key.strip():
+            raise ValueError(f"--tag has an empty key: {tag!r}")
+        metadata[key.strip()] = value.strip()
+    return metadata
+
+
+@app.command()
+def version() -> None:
+    """Print the Tracegrade version."""
+    console.print(f"tracegrade {__version__}")
+
+
+@app.command()
+def init(
+    directory: Path = typer.Argument(Path("."), help="Directory to scaffold the example suite in."),
+    force: bool = typer.Option(False, "--force", help="Overwrite existing example files."),
+) -> None:
+    """Scaffold an example task suite and agent to run immediately."""
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    tasks_path = directory / "tasks.jsonl"
+    agent_path = directory / "agent.py"
+    for path in (tasks_path, agent_path):
+        if path.exists() and not force:
+            _fail(f"{path} already exists (use --force to overwrite)")
+    tasks_path.write_text(INIT_TASKS, encoding="utf-8")
+    agent_path.write_text(INIT_AGENT, encoding="utf-8")
+    console.print(f"[green]Created[/green] {tasks_path}")
+    console.print(f"[green]Created[/green] {agent_path}")
+    console.print("\nNext:")
+    console.print(f"  [bold]tracegrade run {tasks_path} --agent agent:my_agent[/bold]")
+
+
+@app.command()
+def run(
+    tasks: Path = typer.Argument(
+        ...,
+        exists=True,
+        dir_okay=False,
+        readable=True,
+        help="Task suite file (.jsonl, .json, .yaml).",
+    ),
+    agent_path: str = typer.Option(
+        ..., "--agent", "-a", help="Agent import path, e.g. 'agent:my_agent'."
+    ),
+    grader_specs: list[str] | None = typer.Option(
+        None,
+        "--grader",
+        "-g",
+        help="Grader spec as JSON or a type name (repeatable); overrides task defaults.",
+    ),
+    trials: int = typer.Option(1, "--trials", "-n", min=1, help="Run each task this many times."),
+    concurrency: int = typer.Option(
+        1, "--concurrency", "-c", min=1, help="Number of task attempts to run in parallel."
+    ),
+    retries: int = typer.Option(0, "--retries", min=0, help="Retry a crashing agent call this many times."),
+    suite: str | None = typer.Option(None, "--suite", help="Suite name recorded in the run."),
+    tags: list[str] | None = typer.Option(
+        None, "--tag", help="Run metadata as key=value (repeatable), e.g. model=gpt-5."
+    ),
+    save: bool = typer.Option(True, "--save/--no-save", help="Save the run under .tracegrade/runs."),
+    output: Path | None = typer.Option(
+        None, "--output", "-o", help="Write the run JSON here (implies saving)."
+    ),
+    html_out: Path | None = typer.Option(None, "--html", help="Write a self-contained HTML report."),
+    markdown_out: Path | None = typer.Option(None, "--markdown", help="Write a Markdown report."),
+    quiet: bool = typer.Option(False, "--quiet", "-q", help="Only print artifact paths."),
+) -> None:
+    """Run an agent against a task suite and grade every trajectory."""
+    _ensure_cwd_on_path()
+    try:
+        agent = import_object(agent_path)
+    except ValueError as exc:
+        _fail(str(exc))
+    if not callable(agent):
+        _fail(f"{agent_path!r} resolved to a non-callable object")
+
+    try:
+        task_list = load_tasks(tasks)
+    except (FileNotFoundError, ValueError, ImportError) as exc:
+        _fail(str(exc))
+
+    graders: list[Grader] = []
+    for spec in grader_specs or []:
+        try:
+            graders.append(build_grader(_parse_grader_spec(spec)))
+        except ValueError as exc:
+            _fail(f"invalid grader {spec!r}: {exc}")
+
+    try:
+        metadata = _parse_tags(tags)
+    except ValueError as exc:
+        _fail(str(exc))
+
+    try:
+        result = run_suite(
+            task_list,
+            agent,
+            graders or None,
+            suite_name=suite or tasks.stem,
+            agent_name=agent_path,
+            trials=trials,
+            concurrency=concurrency,
+            retries=retries,
+            metadata=metadata,
+        )
+    except (TypeError, ValueError) as exc:
+        _fail(str(exc))
+
+    if not quiet:
+        print_run(result)
+
+    artifacts: list[Path] = []
+    if output is not None:
+        artifacts.append(save_run(result, output))
+    elif save:
+        artifacts.append(save_run(result))
+    if html_out is not None:
+        artifacts.append(write_text(html_out, run_to_html(result)))
+    if markdown_out is not None:
+        artifacts.append(write_text(markdown_out, run_to_markdown(result)))
+
+    if quiet:
+        for path in artifacts:
+            typer.echo(str(path))
+    elif artifacts:
+        console.print("\n[dim]Artifacts:[/dim]")
+        for path in artifacts:
+            console.print(f"  [green]{path}[/green]")
+
+
+@app.command()
+def compare(
+    baseline: Path = typer.Argument(
+        ..., exists=True, dir_okay=False, readable=True, help="Baseline run artifact (JSON)."
+    ),
+    candidate: Path = typer.Argument(
+        ..., exists=True, dir_okay=False, readable=True, help="Candidate run artifact (JSON)."
+    ),
+    threshold: float = typer.Option(
+        0.0,
+        "--threshold",
+        "-t",
+        min=0.0,
+        help="Pass-rate or score drop above this counts as a regression.",
+    ),
+    fail_on_regression: bool = typer.Option(
+        False,
+        "--fail-on-regression",
+        help="Exit with code 1 if any task regressed (use as a CI gate).",
+    ),
+    json_out: Path | None = typer.Option(None, "--json", help="Write comparison JSON."),
+    markdown_out: Path | None = typer.Option(None, "--markdown", help="Write comparison Markdown."),
+    quiet: bool = typer.Option(False, "--quiet", "-q", help="Only print artifact paths."),
+) -> None:
+    """Diff two runs and flag regressions."""
+    try:
+        baseline_run = load_run(baseline)
+        candidate_run = load_run(candidate)
+    except (FileNotFoundError, ValueError) as exc:
+        _fail(str(exc))
+
+    comparison = compare_runs(baseline_run, candidate_run, threshold=threshold)
+    if not quiet:
+        print_comparison(comparison)
+
+    artifacts: list[Path] = []
+    if json_out is not None:
+        artifacts.append(write_text(json_out, comparison_to_json(comparison)))
+    if markdown_out is not None:
+        artifacts.append(write_text(markdown_out, comparison_to_markdown(comparison)))
+    if quiet:
+        for path in artifacts:
+            typer.echo(str(path))
+
+    if fail_on_regression and comparison.regressions:
+        err_console.print(
+            f"[bold red]{len(comparison.regressions)} regression(s) detected[/bold red]"
+        )
+        raise typer.Exit(1)
+
+
+@app.command()
+def report(
+    run_file: Path = typer.Argument(
+        ..., exists=True, dir_okay=False, readable=True, help="Run artifact (JSON)."
+    ),
+    html_out: Path | None = typer.Option(None, "--html", help="Write a self-contained HTML report."),
+    markdown_out: Path | None = typer.Option(None, "--markdown", help="Write a Markdown report."),
+    json_out: Path | None = typer.Option(None, "--json", help="Re-emit the run JSON."),
+    quiet: bool = typer.Option(False, "--quiet", "-q", help="Only print artifact paths."),
+) -> None:
+    """Re-render a saved run as console, HTML, Markdown or JSON."""
+    try:
+        run_result = load_run(run_file)
+    except (FileNotFoundError, ValueError) as exc:
+        _fail(str(exc))
+
+    if not quiet:
+        print_run(run_result)
+
+    artifacts: list[Path] = []
+    if html_out is not None:
+        artifacts.append(write_text(html_out, run_to_html(run_result)))
+    if markdown_out is not None:
+        artifacts.append(write_text(markdown_out, run_to_markdown(run_result)))
+    if json_out is not None:
+        artifacts.append(write_text(json_out, run_to_json(run_result)))
+    if quiet:
+        for path in artifacts:
+            typer.echo(str(path))
+    elif artifacts:
+        console.print("\n[dim]Artifacts:[/dim]")
+        for path in artifacts:
+            console.print(f"  [green]{path}[/green]")
+
+
+@app.command("list-graders")
+def list_graders() -> None:
+    """Show the built-in graders and when to use them."""
+    table = Table(title="Built-in graders")
+    table.add_column("Type", style="bold cyan")
+    table.add_column("Class")
+    table.add_column("Description")
+    for name, cls in GRADER_REGISTRY.items():
+        table.add_row(name, cls.__name__, GRADER_DESCRIPTIONS.get(name, ""))
+    console.print(table)
+
+
+def main() -> None:
+    """Console entry point with broken-pipe protection.
+
+    Piping output into a reader that exits early (``tracegrade --help | head``)
+    raises ``BrokenPipeError`` on POSIX and a plain ``OSError`` from rich's
+    Windows renderer on Windows. Neither should print a traceback.
+    """
+    try:
+        app()
+    except (BrokenPipeError, OSError) as exc:
+        is_broken_pipe = isinstance(exc, BrokenPipeError) or (
+            sys.platform == "win32" and getattr(exc, "errno", None) == 22
+        )
+        if not is_broken_pipe:
+            raise
+        # Point stdout at devnull so interpreter shutdown does not re-raise.
+        try:
+            sys.stdout = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115
+        except OSError:
+            pass
+        raise SystemExit(0) from None
+
+
+if __name__ == "__main__":  # pragma: no cover
+    main()

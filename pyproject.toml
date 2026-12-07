@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tracegrade"
+version = "0.1.0"
+description = "Trajectory-level evals for AI agents: grade tool use, final answers, step efficiency, and run-to-run regressions."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "The Tracegrade contributors" }]
+keywords = ["evals", "agents", "llm", "trajectory", "evaluation", "benchmark"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Testing",
+]
+dependencies = [
+    "typer>=0.12",
+    "rich>=13.7",
+]
+
+[project.optional-dependencies]
+yaml = ["pyyaml>=6"]
+judge = ["openai>=1.40"]
+dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.10"]
+
+[project.scripts]
+tracegrade = "tracegrade.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Mraghuvaran/tracegrade"
+Documentation = "https://github.com/Mraghuvaran/tracegrade#readme"
+Issues = "https://github.com/Mraghuvaran/tracegrade/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+# B008: Typer's documented pattern is `param: T = typer.Option(...)` in signatures.
+ignore = ["E501", "B008"]
