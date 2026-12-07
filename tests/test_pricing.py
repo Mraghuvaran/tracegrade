@@ -10,7 +10,7 @@ from tracegrade import (
     price_for,
     run_cost,
 )
-from tracegrade.pricing import MODEL_PRICES
+from tracegrade.pricing import MODEL_PRICES, canonical_model
 
 
 def test_price_for_exact_prefix_and_unknown():
@@ -22,6 +22,17 @@ def test_price_for_exact_prefix_and_unknown():
     assert price_for("my-model-v2", custom) == custom["my-model"]
     with pytest.raises(ValueError):
         price_for("definitely-not-a-model")
+
+
+def test_canonical_model_normalizes_labels():
+    assert canonical_model("gpt-4o") == "gpt-4o"
+    assert canonical_model("openai/gpt-4o-mini") == "gpt-4o-mini"
+    assert canonical_model("gpt-4o-mini-2024-07-18") == "gpt-4o-mini"
+    assert canonical_model("anthropic/claude-3-5-haiku-20241022") == "claude-3-5-haiku"
+    assert canonical_model("gpt-5-mini") == "gpt-5-mini"
+    assert canonical_model("gpt-5-mini-2025-08-07") == "gpt-5-mini"
+    assert canonical_model("definitely-not-a-model") is None
+    assert canonical_model("mine-v2", {"mine": ModelPrice(1.0, 1.0)}) == "mine"
 
 
 def test_cost_of():

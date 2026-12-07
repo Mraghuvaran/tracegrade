@@ -21,6 +21,7 @@ Tracegrade is an open-source Python framework for evaluating AI agents. It recor
 - **Noise decomposition** - ICC and task-vs-trial variance components tell you how many trials a reliable ranking actually needs.
 - **Robustness testing** - re-run under prompt injection, distractors and formatting noise; get a retention score and the regressed tasks.
 - **Cost economics** - price a run per model and report cost per trial and per *successful* trial, not just token counts.
+- **Decision-grade analytics** - one `insights` payload (and viewer panel) with ICC reliability, cost per pass, failure anatomy, latency percentiles and confidence bands.
 - **Trajectory diagnostics** - tool-error and redundant-call rates, tokens per successful trial, and score consistency.
 - **Regression gates** - diff two runs task-by-task and fail CI when an agent change makes something worse.
 - **Local trace viewer** - `tracegrade serve` opens a password-protected web UI for browsing runs, traces, tool calls and grades.
@@ -317,11 +318,14 @@ A local, password-protected web UI over `.tracegrade/runs`:
 
 - run list with pass-rate meters, suites, agents and timestamps;
 - leaderboard ranking every agent by mean pass rate across runs;
-- per-task list, and a trace inspector with every trial, step, tool call, argument payload, grade and rationale;
+- **signal panel** per run: ICC reliability gauge with trials-needed projection, unit economics (cost per passed trial), failure anatomy by grader, latency percentiles, and confidence-interval bands for pass rate and mean score;
+- per-task confidence bands, and a trace inspector with every trial, step, tool call, argument payload, grade and rationale;
 - run comparison view with regressions highlighted;
 - no external services, no telemetry, and every asset served locally.
 
 The login password is printed in the terminal at startup (or pass `--password`, or set `TRACEGRADE_PASSWORD`). Sessions are HMAC-signed, HttpOnly and SameSite=Strict; the server binds to loopback by default.
+
+The same analytics are available as JSON at `GET /api/runs/<run_id>/insights` (reliability, cost, latency, failure anatomy and per-task intervals), and from Python via `run_insights(run)`.
 
 ## Compare runs and gate CI
 

@@ -26,6 +26,7 @@ from .grader_registry import (
     import_object,
 )
 from .graders import Grader
+from .insights import run_insights
 from .pricing import ModelPrice, price_for, run_cost
 from .report import (
     comparison_to_json,
@@ -601,6 +602,65 @@ def variance(
 
     if json_out is not None:
         path = write_text(json_out, json.dumps(components.to_dict(), indent=2, ensure_ascii=False))
+        if quiet:
+            typer.echo(str(path))
+        else:
+            console.print(f"\n[dim]Artifact:[/dim] [green]{path}[/green]")
+
+
+@app.command()
+def insights(
+    run_file: Path = typer.Argument(
+        ..., exists=True, dir_okay=False, readable=True, help="Run artifact (JSON)."
+    ),
+    json_out: Path | None = typer.Option(None, "--json", help="Write the insights JSON."),
+    quiet: bool = typer.Option(False, "--quiet", "-q", help="Only print artifact paths."),
+) -> None:
+    """Summarize reliability, cost, latency and failure anatomy for a run."""
+    try:
+        run_result = load_run(run_file)
+        payload = run_insights(run_result)
+    except (FileNotFoundError, ValueError) as exc:
+        _fail(str(exc))
+
+    if not quiet:
+        reliability = payload["reliability"]
+        table = Table(title=f"Insights - {payload['run_id']}")
+        table.add_column("Signal", style="bold cyan")
+        table.add_column("Value")
+        if reliability.get("available"):
+            table.add_row(
+                "ICC (single trial)",
+                f"{reliability['icc']:.3f} - {reliability['trials_for_0_8']} trials for 0.8 reliability",
+            )
+        else:
+            table.add_row("ICC", reliability.get("reason", "unavailable"))
+        cost = payload.get("cost")
+        if cost and cost.get("available"):
+            per_pass = cost["cost_per_passed_trial_usd"]
+            table.add_row(
+                "Cost",
+                f"${cost['total_cost_usd']:.4f} total, "
+                + ("no passes yet" if per_pass is None else f"${per_pass:.4f} per pass"),
+            )
+        else:
+            table.add_row("Cost", (cost or {}).get("reason", "no model tag"))
+        errors = payload["errors"]
+        table.add_row(
+            "Failures", f"{errors['agent_errors']} agent errors, {errors['failing_trials']} graded failures"
+        )
+        latency = payload["latency"]
+        if latency.get("available"):
+            table.add_row(
+                "Latency", f"p50 {latency['p50']:.2f}s, p95 {latency['p95']:.2f}s, max {latency['max']:.2f}s"
+            )
+        worst = payload["tasks"][0] if payload["tasks"] else None
+        if worst:
+            table.add_row("Weakest task", f"{worst['task_id']} ({worst['passes']}/{worst['trials']})")
+        console.print(table)
+
+    if json_out is not None:
+        path = write_text(json_out, json.dumps(payload, indent=2, ensure_ascii=False))
         if quiet:
             typer.echo(str(path))
         else:

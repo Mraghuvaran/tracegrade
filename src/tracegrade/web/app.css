@@ -368,6 +368,10 @@ h1 {
   color: var(--fail);
 }
 
+.warn-text {
+  color: var(--warn);
+}
+
 .num {
   font-family: var(--mono);
   font-size: 12px;
@@ -730,6 +734,252 @@ a.run-row:hover {
   color: var(--muted);
   font-family: var(--mono);
   font-size: 11px;
+}
+
+/* ---------------------------------------------------------------- signal */
+/* Analytics layer: reliability, unit economics and failure anatomy. The only
+ * charts are inline SVG with tabular numbers, so they stay crisp and cheap. */
+
+.signal {
+  margin-bottom: 20px;
+}
+
+.signal-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px 10px;
+}
+
+.signal-head > h2 {
+  margin: 0;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.signal-bands {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.band-label {
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ci-band {
+  width: 190px;
+  height: auto;
+  overflow: visible;
+}
+
+.ci-track {
+  stroke: rgba(231, 236, 241, 0.1);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.ci-range {
+  fill: rgba(61, 220, 151, 0.32);
+}
+
+.ci-tick {
+  stroke: rgba(61, 220, 151, 0.65);
+  stroke-width: 1.2;
+}
+
+.ci-dot {
+  fill: var(--accent);
+}
+
+.signal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(238px, 1fr));
+  gap: 12px;
+}
+
+.signal-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 128px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.signal-card > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.signal-card h2 {
+  margin: 0;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.signal-note {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.signal-body {
+  flex: 1;
+}
+
+.signal-foot {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.signal-foot b {
+  color: var(--text);
+  font-family: var(--mono);
+}
+
+.signal-empty {
+  margin: 2px 0;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.rel-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.rel-value {
+  font-family: var(--mono);
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.rel-meta {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.icc-gauge {
+  display: block;
+  width: 100%;
+  height: 30px;
+  margin-top: 2px;
+}
+
+.icc-track {
+  fill: var(--surface-3);
+}
+
+.icc-tick {
+  stroke: rgba(231, 236, 241, 0.18);
+  stroke-width: 1;
+}
+
+.icc-needle {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.rel-scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.econ,
+.err-split {
+  display: flex;
+  gap: 20px;
+}
+
+.econ > div,
+.err-split > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.econ-label {
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.econ-value {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.econ-value.strong {
+  color: var(--accent);
+}
+
+.fail-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+}
+
+.fail-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  border-bottom: 1px dashed var(--line);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.fail-row:last-child {
+  border-bottom: 0;
+}
+
+.fail-count {
+  color: var(--fail);
+}
+
+.task-band {
+  flex: 0 0 58px;
+  width: 58px;
+  opacity: 0.9;
+}
+
+.task-band .ci-band {
+  width: 100%;
+  height: auto;
 }
 
 .run-body {

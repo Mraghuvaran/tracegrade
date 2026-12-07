@@ -50,6 +50,7 @@ from .graders import (
     ToolSequenceGrader,
     WeightedGrader,
 )
+from .insights import run_insights
 from .interop import trajectory_from_langsmith, trajectory_from_otel
 from .models import (
     RunResult,
@@ -156,6 +157,7 @@ __all__ = [
     "run_conversation",
     "run_cost",
     "run_environment",
+    "run_insights",
     "run_robustness",
     "run_suite",
     "spearman",

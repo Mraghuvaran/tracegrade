@@ -8,6 +8,7 @@ const state = {
   runs: null,
   leaderboard: null,
   run: null,
+  insights: null,
   tasks: [],
   task: null,
   compare: null,
@@ -175,6 +176,16 @@ async function loadTask(taskId) {
   state.task = data;
 }
 
+async function loadInsights(runId) {
+  if (state.insights && state.insights.run_id === runId) return;
+  state.insights = null;
+  try {
+    state.insights = await api(`/api/runs/${encodeURIComponent(runId)}/insights`);
+  } catch {
+    state.insights = null; // analytics are additive: never break the trace view
+  }
+}
+
 async function loadCompare(params) {
   if (!state.runs || state.runs.length === 0) {
     state.compare = null;
@@ -196,6 +207,7 @@ async function route() {
   try {
     if (!state.runs) await refreshRuns();
     if (view.name === "run" || view.name === "task") await loadRun(view.runId);
+    if (view.name === "run" || view.name === "task") await loadInsights(view.runId);
     if (view.name === "task") await loadTask(view.taskId);
     if (view.name === "compare") await loadCompare(view.params);
     if (view.name === "leaderboard") await loadLeaderboard();
@@ -399,12 +411,172 @@ function metric(label, value, sub = "") {
   }</div>`;
 }
 
+// -- signal (analytics) ------------------------------------------------ #
+
+function pctPos(value, max = 1, width = 220, pad = 7) {
+  const clamped = Math.max(0, Math.min(max, Number(value) || 0));
+  return pad + (clamped / max) * (width - pad * 2);
+}
+
+function ciBand(low, high, value, { label = "", max = 1 } = {}) {
+  const width = 220;
+  const height = 30;
+  const y = 11;
+  const x0 = pctPos(low, max, width);
+  const x1 = pctPos(high, max, width);
+  const xv = pctPos(value, max, width);
+  return `<svg class="ci-band" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(label)}">
+    <line class="ci-track" x1="7" y1="${y}" x2="${width - 7}" y2="${y}"></line>
+    <rect class="ci-range" x="${x0}" y="${y - 5}" width="${Math.max(3, x1 - x0)}" height="10" rx="5"></rect>
+    <line class="ci-tick" x1="${x0}" y1="${y - 7}" x2="${x0}" y2="${y + 7}"></line>
+    <line class="ci-tick" x1="${x1}" y1="${y - 7}" x2="${x1}" y2="${y + 7}"></line>
+    <circle class="ci-dot" cx="${xv}" cy="${y}" r="3.6"></circle>
+  </svg>`;
+}
+
+function iccGauge(icc) {
+  const width = 220;
+  const y = 12;
+  const pct = Math.max(0, Math.min(1, Number(icc) || 0));
+  const x = 7 + pct * (width - 14);
+  const tone = pct >= 0.8 ? "#3ddc97" : pct >= 0.4 ? "#fbbf24" : "#fb7185";
+  const ticks = [0.25, 0.5, 0.75]
+    .map((t) => {
+      const tx = 7 + t * (width - 14);
+      return `<line class="icc-tick" x1="${tx}" y1="${y - 5}" x2="${tx}" y2="${y + 5}"></line>`;
+    })
+    .join("");
+  return `<svg class="icc-gauge" viewBox="0 0 ${width} 28" role="img" aria-label="Single-trial reliability ${(pct * 100).toFixed(0)} percent">
+    <rect class="icc-track" x="7" y="${y - 3}" width="${width - 14}" height="6" rx="3"></rect>
+    <rect x="7" y="${y - 3}" width="${Math.max(2, x - 7)}" height="6" rx="3" fill="${tone}"></rect>
+    ${ticks}
+    <line class="icc-needle" x1="${x}" y1="${y - 9}" x2="${x}" y2="${y + 9}"></line>
+  </svg>`;
+}
+
+function reliabilityLabel(icc) {
+  if (icc < 0.2) return { text: "noise-dominated", tone: "bad-text" };
+  if (icc < 0.4) return { text: "weak", tone: "warn-text" };
+  if (icc < 0.6) return { text: "moderate", tone: "warn-text" };
+  if (icc < 0.8) return { text: "substantial", tone: "ok-text" };
+  return { text: "near-deterministic", tone: "ok-text" };
+}
+
+function signalCard(title, note, body, foot = "") {
+  return `<article class="signal-card">
+    <header><h2>${esc(title)}</h2>${note ? `<span class="signal-note">${esc(note)}</span>` : ""}</header>
+    <div class="signal-body">${body}</div>
+    ${foot ? `<div class="signal-foot">${foot}</div>` : ""}
+  </article>`;
+}
+
+function signalPanel() {
+  const data = state.insights;
+  if (!data) return "";
+  const summary = data.summary || {};
+  const passCi = summary.pass_rate_ci || [0, 0];
+  const scoreCi = summary.mean_score_ci || [0, 0];
+  const reliability = data.reliability || {};
+  const cost = data.cost;
+  const errors = data.errors || {};
+  const latency = data.latency || {};
+
+  const relCard = reliability.available
+    ? signalCard(
+        "Reliability",
+        "ICC across trials",
+        `<div class="rel-head">
+           <div class="rel-value">${Number(reliability.icc).toFixed(2)}</div>
+           <div class="rel-meta"><span class="${reliabilityLabel(reliability.icc).tone}">${reliabilityLabel(reliability.icc).text}</span><span>${fmtPct(reliability.task_variance_share)} of spread is task signal</span></div>
+         </div>
+         ${iccGauge(reliability.icc)}
+         <div class="rel-scale"><span>0</span><span>chance</span><span>1</span></div>`,
+        `Needs ${reliability.trials_for_0_8 ?? "n/a"} trial${reliability.trials_for_0_8 === 1 ? "" : "s"} for 0.8 reliability, ${reliability.trials_for_0_9 ?? "n/a"} for 0.9.`,
+      )
+    : signalCard(
+        "Reliability",
+        "ICC across trials",
+        `<p class="signal-empty">${esc(reliability.reason || "Not enough repeated trials.")}</p>`,
+        "Run with <code>--trials 3</code> or more to decompose noise.",
+      );
+
+  const costCard = cost && cost.available
+    ? signalCard(
+        "Unit economics",
+        cost.model,
+        `<div class="econ">
+           <div><span class="econ-label">Total</span><span class="econ-value">$${Number(cost.total_cost_usd).toFixed(3)}</span></div>
+           <div><span class="econ-label">Per trial</span><span class="econ-value">$${Number(cost.cost_per_trial_usd).toFixed(4)}</span></div>
+           <div><span class="econ-label">Per pass</span><span class="econ-value strong">${
+             cost.cost_per_passed_trial_usd === null ? "n/a" : `$${Number(cost.cost_per_passed_trial_usd).toFixed(4)}`
+           }</span></div>
+         </div>`,
+        `${compact(data.summary.total_tokens)} tokens across ${data.summary.trials} trials.`,
+      )
+    : signalCard(
+        "Unit economics",
+        cost && cost.model ? cost.model : "no model tag",
+        `<p class="signal-empty">${esc(cost && cost.reason ? cost.reason : "Tag the run with --tag model=gpt-4o-mini to price it.")}</p>`,
+      );
+
+  const errorCard = signalCard(
+    "Failure anatomy",
+    "where trials die",
+    `<div class="err-split">
+       <div><span class="econ-label">Agent errors</span><span class="econ-value">${errors.agent_errors ?? 0}</span></div>
+       <div><span class="econ-label">Grader failures</span><span class="econ-value">${errors.failing_trials ?? 0}</span></div>
+     </div>
+     <div class="fail-list">${
+       (errors.top_grader_failures || [])
+         .map(
+           (row) => `<div class="fail-row"><span>${esc(row.grader)}</span><span class="fail-count">${row.count}</span></div>`,
+         )
+         .join("") || `<p class="signal-empty">Every graded trial passed.</p>`
+     }</div>`,
+  );
+
+  const latencyCard = signalCard(
+    "Latency",
+    latency.slowest_task ? `slowest ${latency.slowest_task}` : "",
+    `<div class="econ">
+       <div><span class="econ-label">p50</span><span class="econ-value">${Number(latency.p50 || 0).toFixed(2)}s</span></div>
+       <div><span class="econ-label">p95</span><span class="econ-value">${Number(latency.p95 || 0).toFixed(2)}s</span></div>
+       <div><span class="econ-label">max</span><span class="econ-value">${Number(latency.max || 0).toFixed(2)}s</span></div>
+     </div>`,
+    `${data.tool_hygiene ? `${data.tool_hygiene.errors} tool errors, ${data.tool_hygiene.repeated} repeats` : ""}`,
+  );
+
+  return `<section class="signal">
+    <div class="signal-head">
+      <h2>Signal</h2>
+      <div class="signal-bands">
+        <span class="band-label">Pass rate</span>
+        ${ciBand(passCi[0], passCi[1], summary.pass_rate, { label: "pass rate confidence interval" })}
+        <span class="band-label">Score</span>
+        ${ciBand(scoreCi[0], scoreCi[1], summary.mean_score, { label: "mean score confidence interval" })}
+      </div>
+    </div>
+    <div class="signal-grid">${relCard}${costCard}${errorCard}${latencyCard}</div>
+  </section>`;
+}
+
+function taskBand(task) {
+  const insights = state.insights;
+  if (!insights) return "";
+  const row = (insights.tasks || []).find((item) => item.task_id === task.task_id);
+  if (!row) return "";
+  return `<span class="task-band">${ciBand(row.score_ci[0], row.score_ci[1], row.mean_score, {
+    label: `score interval for ${task.task_id}`,
+  })}</span>`;
+}
+
 function taskRow(task) {
   const selected = state.task && state.task.task_id === task.task_id;
   return `<li class="task-item">
     <a class="${selected ? "selected" : ""}" href="#/runs/${encodeURIComponent(state.run.run_id)}/${encodeURIComponent(task.task_id)}">
       <span class="dot-status ${toneFor(task.pass_rate)}"></span>
       <span class="task-name" title="${esc(task.task_id)}">${esc(task.task_id)}</span>
+      ${taskBand(task)}
       <span class="task-tries">${task.passes}/${task.trials}</span>
       <span class="task-score">${fmtScore(task.mean_score)}</span>
     </a>
@@ -442,6 +614,7 @@ function runView() {
     ${metric("Latency p95", `${Number(summary.latency_p95_s || 0).toFixed(2)}s`, `p50 ${Number(summary.latency_p50_s || 0).toFixed(2)}s`)}
     ${metric("Tokens", compact(summary.total_tokens), `${summary.total_tool_calls || 0} tool calls`)}
   </div>
+  ${signalPanel()}
   <div class="run-body">
     <section class="pane task-pane">
       <div class="pane-head"><span>Tasks</span><span>${state.tasks.length}</span></div>
@@ -671,6 +844,7 @@ document.addEventListener("click", async (event) => {
     state.runs = null;
     state.leaderboard = null;
     state.run = null;
+    state.insights = null;
     state.task = null;
     state.compare = null;
     await route();

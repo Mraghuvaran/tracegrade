@@ -32,6 +32,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 from . import __version__
 from .compare import compare_runs
+from .insights import run_insights
 from .storage import DEFAULT_RUNS_DIR, list_runs, load_run
 
 SESSION_COOKIE = "tracegrade_session"
@@ -405,6 +406,9 @@ class ViewerHandler(BaseHTTPRequestHandler):
                     "tasks": [agg.to_dict() for agg in run.task_aggregates().values()],
                 }
             )
+            return
+        if len(parts) == 4 and parts[3] == "insights":
+            self._json(run_insights(run))
             return
         if len(parts) == 5 and parts[3] == "tasks":
             task_id = parts[4]

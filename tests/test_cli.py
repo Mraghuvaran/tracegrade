@@ -327,6 +327,47 @@ def test_import_benchmark_and_split_commands(tmp_path):
     assert bad.exit_code == 2
 
 
+def test_insights_command(tmp_path):
+    from tracegrade import GradeResult, RunResult, TaskResult, Trajectory
+    from tracegrade.storage import save_run
+
+    run = RunResult(
+        run_id="ins-run",
+        suite_name="s",
+        agent="agent",
+        metadata={"model": "gpt-5-mini"},
+        results=[
+            TaskResult(
+                task_id="a",
+                trial=i,
+                grades=[GradeResult("g", 1.0, True, "")],
+                trajectory=Trajectory(usage={"input_tokens": 100, "output_tokens": 50}),
+                latency_s=1.0 + i,
+            )
+            for i in range(2)
+        ]
+        + [
+            TaskResult(
+                task_id="b",
+                trial=0,
+                grades=[GradeResult("g", 0.0, False, "nope")],
+                trajectory=Trajectory(usage={"input_tokens": 100, "output_tokens": 50}),
+                latency_s=0.5,
+            ),
+            TaskResult(task_id="b", trial=1, grades=[GradeResult("g", 0.0, False, "nope")], latency_s=0.4),
+        ],
+    )
+    path = save_run(run, tmp_path / "run.json")
+    out = tmp_path / "insights.json"
+    result = invoke(["insights", str(path), "--json", str(out)])
+    assert result.exit_code == 0, result.output
+    assert "Insights" in result.output
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert payload["cost"]["model"] == "gpt-5-mini"
+    assert payload["tasks"][0]["task_id"] == "b"
+    assert payload["latency"]["max"] == 2.0
+
+
 def test_cost_command(tmp_path):
     from tracegrade import GradeResult, RunResult, TaskResult, Trajectory
     from tracegrade.storage import save_run

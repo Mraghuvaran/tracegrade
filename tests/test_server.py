@@ -6,7 +6,7 @@ from http.cookiejar import CookieJar
 
 import pytest
 
-from tracegrade import GradeResult, RunResult, TaskResult
+from tracegrade import GradeResult, RunResult, TaskResult, Trajectory
 from tracegrade.server import Auth, create_server
 from tracegrade.storage import save_run
 
@@ -155,6 +155,66 @@ def test_leaderboard_api(tmp_path):
         assert board[0]["latest_run_id"] in {"run-a", "run-c"}
         assert board[0]["suites"] == ["demo"]
         assert board[1]["pass_rate_mean"] == 0.0
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+def test_insights_api(tmp_path):
+    rich = RunResult(
+        run_id="run-rich",
+        suite_name="demo",
+        agent="agent:fn",
+        metadata={"model": "gpt-4o-mini"},
+        results=[
+            TaskResult(
+                task_id="a",
+                trial=0,
+                grades=[GradeResult("g", 1.0, True, "ok")],
+                trajectory=Trajectory(usage={"input_tokens": 1000, "output_tokens": 200}),
+                latency_s=1.0,
+            ),
+            TaskResult(
+                task_id="a",
+                trial=1,
+                grades=[GradeResult("g", 1.0, True, "ok")],
+                trajectory=Trajectory(usage={"input_tokens": 1000, "output_tokens": 200}),
+                latency_s=1.2,
+            ),
+            TaskResult(
+                task_id="b",
+                trial=0,
+                grades=[GradeResult("json", 0.0, False, "invalid JSON")],
+                trajectory=Trajectory(usage={"input_tokens": 500, "output_tokens": 100}),
+                latency_s=2.0,
+            ),
+            TaskResult(task_id="b", trial=1, error="RuntimeError: boom", latency_s=0.2),
+        ],
+    )
+    save_run(rich, tmp_path / "rich.json")
+    server, password = create_server(port=0, runs_dir=tmp_path, password="secret")
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        opener = new_opener()
+        status, _ = call(opener, f"{base}/api/runs/run-rich/insights")
+        assert status == 401
+        login(opener, base, password)
+        status, payload = call(opener, f"{base}/api/runs/run-rich/insights")
+        assert status == 200
+        assert payload["run_id"] == "run-rich"
+        assert payload["reliability"]["tasks"] == 2
+        assert payload["cost"]["available"] is True
+        assert payload["cost"]["model"] == "gpt-4o-mini"
+        assert payload["errors"]["agent_errors"] == 1
+        assert payload["errors"]["top_grader_failures"] == [{"grader": "json", "count": 1}]
+        assert [task["task_id"] for task in payload["tasks"]] == ["b", "a"]
+        assert payload["latency"]["slowest_task"] == "b"
+
+        status, _ = call(opener, f"{base}/api/runs/nope/insights")
+        assert status == 404
     finally:
         server.shutdown()
         server.server_close()
