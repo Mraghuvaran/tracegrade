@@ -50,6 +50,16 @@ from .graders import (
     ToolSequenceGrader,
     WeightedGrader,
 )
+from .inference import (
+    EquivalenceResult,
+    SequentialDecision,
+    alpha_spending,
+    paired_deltas,
+    sequential_decision,
+    sign_flip_test,
+    stratified_bootstrap_ci,
+    tost_equivalence,
+)
 from .insights import run_insights
 from .interop import trajectory_from_langsmith, trajectory_from_otel
 from .models import (
@@ -95,6 +105,7 @@ __all__ = [
     "ConversationResult",
     "Environment",
     "EnvironmentResult",
+    "EquivalenceResult",
     "ExactMatchGrader",
     "ForbiddenToolsGrader",
     "FunctionGrader",
@@ -115,6 +126,7 @@ __all__ = [
     "RunDiagnostics",
     "RunResult",
     "ScriptedUser",
+    "SequentialDecision",
     "Step",
     "StepEfficiencyGrader",
     "SubprocessEnvironment",
@@ -131,6 +143,7 @@ __all__ = [
     "VarianceComponents",
     "WeightedGrader",
     "__version__",
+    "alpha_spending",
     "benchmark_records_from_payload",
     "benchmark_to_tasks",
     "build_grader",
@@ -151,6 +164,7 @@ __all__ = [
     "import_object",
     "load_tasks",
     "normalize_benchmark_record",
+    "paired_deltas",
     "price_for",
     "prompt_injection",
     "read_records",
@@ -160,10 +174,14 @@ __all__ = [
     "run_insights",
     "run_robustness",
     "run_suite",
+    "sequential_decision",
+    "sign_flip_test",
     "spearman",
     "split_tasks",
+    "stratified_bootstrap_ci",
     "trajectory_from_langsmith",
     "trajectory_from_otel",
+    "tost_equivalence",
     "variance_components",
     "write_tasks",
 ]

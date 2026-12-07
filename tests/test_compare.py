@@ -93,3 +93,51 @@ def test_compare_same_run_is_not_significant():
     assert comparison.p_value == 1.0
     assert not comparison.significant
     assert comparison.paired_tasks == 2
+
+
+def test_compare_equivalence_and_sign_flip():
+    # Six tasks, every one down 1 point: a detectable but negligible change.
+    # The sign-flip test calls it significant; TOST calls it equivalent.
+    baseline = make_run("base", {f"t{i}": [True] for i in range(6)})
+    candidate = RunResult(
+        run_id="cand",
+        results=[
+            TaskResult(task_id=f"t{i}", grades=[GradeResult("g", 0.99, True)])
+            for i in range(6)
+        ],
+    )
+    comparison = compare_runs(baseline, candidate, equivalence_margin=0.05)
+    assert comparison.equivalence is not None
+    assert comparison.equivalence.equivalent is True
+    assert comparison.sign_flip_p is not None and comparison.sign_flip_p < 0.05
+    summary = comparison.to_dict()["summary"]
+    assert summary["equivalence"]["equivalent"] is True
+    assert summary["sign_flip_p"] < 0.05
+
+    # Noisy movement across tasks: neither significant nor equivalent.
+    noisy = RunResult(
+        run_id="noisy",
+        results=[
+            TaskResult(task_id=f"t{i}", grades=[GradeResult("g", 1.0 if i % 2 else 0.9, True)])
+            for i in range(6)
+        ],
+    )
+    shaky = compare_runs(baseline, noisy, equivalence_margin=0.05)
+    assert shaky.sign_flip_p is not None and shaky.sign_flip_p > 0.05
+    assert shaky.equivalence is not None and shaky.equivalence.equivalent is False
+
+    # A real collapse is both significant and not equivalent.
+    collapse = make_run("cand", {f"t{i}": [False] for i in range(6)})
+    hard = compare_runs(baseline, collapse, equivalence_margin=0.05)
+    assert hard.equivalence is not None
+    assert hard.equivalence.equivalent is False
+    assert hard.sign_flip_p is not None and hard.sign_flip_p < 0.05
+
+
+def test_compare_single_paired_task_skips_inference():
+    baseline = make_run("base", {"only": [True]})
+    candidate = make_run("cand", {"only": [False]})
+    comparison = compare_runs(baseline, candidate)
+    assert comparison.paired_tasks == 1
+    assert comparison.equivalence is None
+    assert comparison.sign_flip_p is None

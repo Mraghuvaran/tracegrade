@@ -22,6 +22,7 @@ Tracegrade is an open-source Python framework for evaluating AI agents. It recor
 - **Robustness testing** - re-run under prompt injection, distractors and formatting noise; get a retention score and the regressed tasks.
 - **Cost economics** - price a run per model and report cost per trial and per *successful* trial, not just token counts.
 - **Decision-grade analytics** - one `insights` payload (and viewer panel) with ICC reliability, cost per pass, failure anatomy, latency percentiles and confidence bands.
+- **Inference beyond p-values** - sign-flip permutation tests, TOST equivalence ("no meaningful change"), stratified bootstrap and group-sequential stopping rules.
 - **Trajectory diagnostics** - tool-error and redundant-call rates, tokens per successful trial, and score consistency.
 - **Regression gates** - diff two runs task-by-task and fail CI when an agent change makes something worse.
 - **Local trace viewer** - `tracegrade serve` opens a password-protected web UI for browsing runs, traces, tool calls and grades.
@@ -229,6 +230,27 @@ tracegrade variance .tracegrade/runs/<run>.json --metric pass
 
 An ICC near 0 means your leaderboard is mostly noise and adding tasks will not fix it; an ICC near 1 means one trial is nearly as good as many.
 
+## Statistical inference
+
+`tracegrade compare` reports a bootstrap p-value, but a p-value alone does not tell you whether a null result means "no effect" or "not enough data". Tracegrade adds four procedures:
+
+```python
+from tracegrade import sign_flip_test, tost_equivalence, stratified_bootstrap_ci, sequential_decision
+
+deltas = [c - b for b, c in zip(baseline_scores, candidate_scores)]
+sign_flip_test(deltas)                      # distribution-free permutation p
+tost_equivalence(deltas=deltas, margin=0.05)  # is the change within ±0.05?
+stratified_bootstrap_ci({"easy": easy_scores, "hard": hard_scores})
+sequential_decision(p_value=0.02, look=2, planned_looks=4)  # may we stop early?
+```
+
+- **Sign-flip permutation test** - exact under exchangeability, so it stays honest with a dozen tasks where a t-test would not.
+- **TOST equivalence** - two one-sided tests against a margin. `compare` runs it automatically (`equivalence_margin=0.05` by default) and reports `equivalent` alongside `significant`, so "no detectable change" and "provably no meaningful change" are different sentences.
+- **Stratified bootstrap** - resamples inside each task category, so a suite dominated by easy tasks cannot mask a regression in a hard stratum.
+- **Group-sequential boundaries** - O'Brien-Fleming or Pocock alpha spending, so interim looks do not inflate Type I error.
+
+The viewer's Compare view surfaces all four in a decision strip above the task table.
+
 ## Robustness testing
 
 A pass rate on the original tasks says nothing about behaviour when the input changes. `tracegrade robust` re-runs the suite under deterministic perturbations and reports retained performance:
@@ -316,8 +338,9 @@ tracegrade serve --open          # opens your browser
 
 A local, password-protected web UI over `.tracegrade/runs`:
 
-- run list with pass-rate meters, suites, agents and timestamps;
+- run list with pass-rate meters, suites, agents and timestamps, sortable by any column and filterable by suite;
 - leaderboard ranking every agent by mean pass rate across runs;
+- a command palette (`Ctrl/Cmd+K`) for jumping to runs and views;
 - **signal panel** per run: ICC reliability gauge with trials-needed projection, unit economics (cost per passed trial), failure anatomy by grader, latency percentiles, and confidence-interval bands for pass rate and mean score;
 - per-task confidence bands, and a trace inspector with every trial, step, tool call, argument payload, grade and rationale;
 - run comparison view with regressions highlighted;

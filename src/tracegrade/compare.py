@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from . import stats
+from .inference import EquivalenceResult, sign_flip_test, tost_equivalence
 from .models import RunResult
 
 REGRESSED = "regressed"
@@ -83,6 +84,8 @@ class Comparison:
     p_value: float = 1.0
     significant: bool = False
     mde: float = 0.0
+    sign_flip_p: float | None = None
+    equivalence: EquivalenceResult | None = None
 
     def by_status(self, status: str) -> list[TaskDelta]:
         return [delta for delta in self.deltas if delta.status == status]
@@ -143,6 +146,8 @@ class Comparison:
                 "p_value": self.p_value,
                 "significant": self.significant,
                 "mde": self.mde,
+                "sign_flip_p": self.sign_flip_p,
+                "equivalence": self.equivalence.to_dict() if self.equivalence else None,
             },
             "tasks": [delta.to_dict() for delta in self.deltas],
         }
@@ -152,12 +157,17 @@ def compare_runs(
     baseline: RunResult,
     candidate: RunResult,
     threshold: float = 0.0,
+    equivalence_margin: float = 0.05,
 ) -> Comparison:
     """Diff two runs task-by-task.
 
     A task regresses when its pass rate or mean score drops by more than
     ``threshold``. The default (0) flags any drop; use e.g. 0.05 for noisy
     suites with few trials.
+
+    ``equivalence_margin`` is the largest score change you would still call
+    "no meaningful change". The comparison runs TOST against it, so a null
+    result can be reported as *equivalent* rather than merely inconclusive.
     """
     if threshold < 0:
         raise ValueError("threshold must be >= 0")
@@ -221,6 +231,10 @@ def compare_runs(
     ]
     score_delta_ci = stats.bootstrap_ci(paired) if paired else None
     p_value = stats.bootstrap_p_value(paired) if paired else 1.0
+    flip_p = sign_flip_test(paired) if len(paired) > 1 else None
+    equivalence = (
+        tost_equivalence(deltas=paired, margin=equivalence_margin) if len(paired) > 1 else None
+    )
 
     return Comparison(
         baseline_run_id=baseline.run_id,
@@ -242,4 +256,6 @@ def compare_runs(
         p_value=p_value,
         significant=p_value < 0.05 and len(paired) > 1,
         mde=stats.minimum_detectable_effect(paired) if paired else 0.0,
+        sign_flip_p=flip_p,
+        equivalence=equivalence,
     )

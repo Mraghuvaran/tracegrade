@@ -160,6 +160,19 @@ def print_comparison(comparison: Comparison, console: Console | None = None) -> 
             f"[dim]95% CI {_signed(low)} to {_signed(high)} - p={comparison.p_value:.3f} "
             f"({verdict}) - MDE {comparison.mde:.2f} over {comparison.paired_tasks} tasks[/dim]"
         )
+        if comparison.sign_flip_p is not None:
+            console.print(f"[dim]Sign-flip permutation p={comparison.sign_flip_p:.3f}[/dim]")
+        equivalence = comparison.equivalence
+        if equivalence is not None:
+            verdict = (
+                f"[green]equivalent within +/-{equivalence.margin:.2f}[/green]"
+                if equivalence.equivalent
+                else f"[yellow]not equivalent within +/-{equivalence.margin:.2f}[/yellow]"
+            )
+            console.print(
+                f"TOST {verdict} [dim](p={equivalence.p_value:.3f}, "
+                f"90% CI {_signed(equivalence.ci[0])} to {_signed(equivalence.ci[1])})[/dim]"
+            )
 
     counts = (
         f"[bold red]{len(comparison.regressions)} regressed[/bold red] | "

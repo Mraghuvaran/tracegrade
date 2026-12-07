@@ -14,6 +14,9 @@ const state = {
   compare: null,
   compareParams: { baseline: "", candidate: "", threshold: "0" },
   filter: "",
+  suite: "all",
+  sort: { key: "when", dir: "desc" },
+  palette: { open: false, query: "", index: 0 },
   error: null,
 };
 
@@ -304,15 +307,56 @@ function contentView(view) {
 
 // -- runs list --------------------------------------------------------- #
 
+const SORT_KEYS = {
+  run: (run) => run.run_id,
+  suite: (run) => run.suite_name,
+  agent: (run) => run.agent,
+  pass: (run) => run.pass_rate,
+  score: (run) => run.mean_score,
+  trials: (run) => run.trials,
+  when: (run) => run.started_at,
+};
+
+function suites() {
+  return [...new Set((state.runs || []).map((run) => run.suite_name))].sort();
+}
+
 function filteredRuns() {
   const needle = state.filter.trim().toLowerCase();
-  if (!needle) return state.runs || [];
-  return (state.runs || []).filter((run) =>
-    [run.run_id, run.suite_name, run.agent, ...Object.values(run.metadata || {})]
-      .join(" ")
-      .toLowerCase()
-      .includes(needle),
-  );
+  let runs = state.runs || [];
+  if (state.suite !== "all") runs = runs.filter((run) => run.suite_name === state.suite);
+  if (needle) {
+    runs = runs.filter((run) =>
+      [run.run_id, run.suite_name, run.agent, ...Object.values(run.metadata || {})]
+        .join(" ")
+        .toLowerCase()
+        .includes(needle),
+    );
+  }
+  const key = SORT_KEYS[state.sort.key] || SORT_KEYS.when;
+  const direction = state.sort.dir === "asc" ? 1 : -1;
+  return [...runs].sort((a, b) => {
+    const left = key(a);
+    const right = key(b);
+    if (left === right) return 0;
+    return (left < right ? -1 : 1) * direction;
+  });
+}
+
+function sortHeader(key, label, className = "") {
+  const active = state.sort.key === key;
+  const caret = active ? (state.sort.dir === "asc" ? "↑" : "↓") : "";
+  return `<button class="sort-head${active ? " active" : ""} ${className}" type="button" data-sort="${key}">
+    <span>${esc(label)}</span>${caret ? `<span class="caret">${caret}</span>` : ""}
+  </button>`;
+}
+
+function suiteChips() {
+  const all = suites();
+  if (all.length < 2) return "";
+  const chip = (value, label) =>
+    `<button class="chip${state.suite === value ? " active" : ""}" type="button" data-suite="${esc(value)}">${esc(label)}</button>`;
+  return `<div class="chips">${chip("all", "All suites")}${all.map((name) => chip(name, name)).join("")}</div>`;
 }
 
 function runRow(run) {
@@ -329,14 +373,14 @@ function runRow(run) {
 
 function runsTableHtml(runs) {
   return `<div class="run-table">
-    <div class="run-row head" aria-hidden="true">
-      <span>Run</span><span class="col-suite">Suite</span><span class="col-agent">Agent</span>
-      <span>Pass rate</span><span class="col-score">Score</span><span class="col-trials">Trials</span><span class="col-when">When</span>
+    <div class="run-row head">
+      ${sortHeader("run", "Run")}${sortHeader("suite", "Suite", "col-suite")}${sortHeader("agent", "Agent", "col-agent")}
+      ${sortHeader("pass", "Pass rate")}${sortHeader("score", "Score", "col-score")}${sortHeader("trials", "Trials", "col-trials")}${sortHeader("when", "When", "col-when")}
     </div>
     ${
       runs.length
         ? runs.map(runRow).join("")
-        : `<div class="no-match">No runs match <span class="mono">${esc(state.filter)}</span>.</div>`
+        : `<div class="no-match">No runs match the current filter.</div>`
     }
   </div>`;
 }
@@ -360,7 +404,95 @@ function runsView() {
       <button class="btn" type="button" data-action="refresh">${ICONS.refresh}<span>Refresh</span></button>
     </div>
   </div>
+  ${suiteChips()}
   ${runsTableHtml(filteredRuns())}`;
+}
+
+// -- command palette --------------------------------------------------- #
+
+function paletteCommands() {
+  const commands = [
+    { label: "Go to Runs", hint: "view", run: () => { window.location.hash = "#/runs"; } },
+    { label: "Go to Leaderboard", hint: "view", run: () => { window.location.hash = "#/leaderboard"; } },
+    { label: "Go to Compare", hint: "view", run: () => { window.location.hash = "#/compare"; } },
+    { label: "Refresh data", hint: "action", run: () => { refreshAll(); } },
+    { label: "Sign out", hint: "action", run: () => { signOut(); } },
+  ];
+  for (const run of state.runs || []) {
+    commands.push({
+      label: `${run.suite_name} · ${run.agent}`,
+      hint: run.run_id,
+      run: () => {
+        window.location.hash = `#/runs/${encodeURIComponent(run.run_id)}`;
+      },
+    });
+  }
+  return commands;
+}
+
+function paletteMatches() {
+  const needle = state.palette.query.trim().toLowerCase();
+  const commands = paletteCommands();
+  if (!needle) return commands.slice(0, 8);
+  return commands
+    .filter((command) => `${command.label} ${command.hint}`.toLowerCase().includes(needle))
+    .slice(0, 8);
+}
+
+function paletteListHtml() {
+  const items = paletteMatches();
+  return `<ul class="palette-list">
+        ${
+          items.length
+            ? items
+                .map(
+                  (command, index) =>
+                    `<li><button class="palette-item${index === state.palette.index ? " active" : ""}" type="button" data-palette="${index}">
+                      <span>${esc(command.label)}</span><span class="palette-hint">${esc(command.hint)}</span>
+                    </button></li>`,
+                )
+                .join("")
+            : `<li class="palette-empty">No matches</li>`
+        }
+      </ul>`;
+}
+
+function paletteView() {
+  if (!state.palette.open) return "";
+  return `<div class="palette-backdrop" data-action="palette-close">
+    <div class="palette" role="dialog" aria-label="Command palette">
+      <input id="palette-input" type="text" placeholder="Jump to a run or view…" value="${esc(state.palette.query)}" autocomplete="off" spellcheck="false" />
+      ${paletteListHtml()}
+      <div class="palette-foot"><span>↑↓ navigate</span><span>↵ open</span><span>esc close</span><span class="palette-key">ctrl k</span></div>
+    </div>
+  </div>`;
+}
+
+async function refreshAll() {
+  state.runs = null;
+  state.leaderboard = null;
+  state.run = null;
+  state.insights = null;
+  state.task = null;
+  state.compare = null;
+  await route();
+}
+
+async function signOut() {
+  try {
+    await api("/api/logout", { method: "POST" });
+  } catch {
+    /* already signed out */
+  }
+  state.runs = null;
+  state.leaderboard = null;
+  state.run = null;
+  state.insights = null;
+  state.tasks = [];
+  state.task = null;
+  state.compare = null;
+  state.authRequired = true;
+  render();
 }
 
 // -- leaderboard ------------------------------------------------------- #
@@ -735,6 +867,43 @@ function deltaRow(task) {
   </div>`;
 }
 
+function significanceStrip(summary) {
+  const equivalence = summary.equivalence;
+  const p = summary.p_value;
+  const flip = summary.sign_flip_p;
+  const verdict = summary.significant
+    ? { text: "detectable change", tone: "ok-text" }
+    : { text: "no detectable change", tone: "warn-text" };
+  const equivalenceText = equivalence
+    ? equivalence.equivalent
+      ? `equivalent within ±${equivalence.margin.toFixed(2)}`
+      : `not equivalent within ±${equivalence.margin.toFixed(2)}`
+    : "needs 2+ paired tasks";
+  const equivalenceTone = equivalence && equivalence.equivalent ? "ok-text" : "warn-text";
+  return `<div class="decision">
+    <div class="decision-item">
+      <span class="econ-label">Bootstrap p</span>
+      <span class="decision-value ${summary.significant ? "ok-text" : ""}">${p === null || p === undefined ? "n/a" : Number(p).toFixed(3)}</span>
+      <span class="decision-sub">${verdict.text}</span>
+    </div>
+    <div class="decision-item">
+      <span class="econ-label">Sign-flip p</span>
+      <span class="decision-value">${flip === null || flip === undefined ? "n/a" : Number(flip).toFixed(3)}</span>
+      <span class="decision-sub">distribution-free</span>
+    </div>
+    <div class="decision-item">
+      <span class="econ-label">MDE</span>
+      <span class="decision-value">±${Number(summary.mde || 0).toFixed(3)}</span>
+      <span class="decision-sub">smallest detectable</span>
+    </div>
+    <div class="decision-item wide">
+      <span class="econ-label">Equivalence</span>
+      <span class="decision-value ${equivalenceTone}">${equivalenceText}</span>
+      <span class="decision-sub">${summary.paired_tasks} paired tasks · TOST, α=0.05</span>
+    </div>
+  </div>`;
+}
+
 function compareView() {
   if (state.error) return errorBanner(state.error);
   if (!state.runs) return skeletonView();
@@ -769,6 +938,7 @@ function compareView() {
           ${metric("Latency p95", `${signed(summary.candidate_latency_p95_s - summary.baseline_latency_p95_s, 2)}s`, `${Number(summary.baseline_latency_p95_s).toFixed(2)}s → ${Number(summary.candidate_latency_p95_s).toFixed(2)}s`)}
           ${metric("Tokens", signed(summary.candidate_total_tokens - summary.baseline_total_tokens, 0), `${compact(summary.baseline_total_tokens)} → ${compact(summary.candidate_total_tokens)}`)}
         </div>
+        ${significanceStrip(summary)}
         <div class="compare-counts">
           <span class="count-pill regressed">${summary.regressions} regressed</span>
           <span class="count-pill improved">${summary.improvements} improved</span>
@@ -822,7 +992,14 @@ function render() {
     app.innerHTML = loginView();
     return;
   }
-  app.innerHTML = shellView();
+  app.innerHTML = shellView() + paletteView();
+  if (state.palette.open) {
+    const input = document.getElementById("palette-input");
+    if (input && document.activeElement !== input) {
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+  }
 }
 
 function toast(message, bad = false) {
@@ -837,35 +1014,52 @@ function toast(message, bad = false) {
 // ---------------------------------------------------------------- events
 
 document.addEventListener("click", async (event) => {
+  const sortTrigger = event.target.closest("[data-sort]");
+  if (sortTrigger) {
+    const key = sortTrigger.dataset.sort;
+    if (state.sort.key === key) {
+      state.sort.dir = state.sort.dir === "asc" ? "desc" : "asc";
+    } else {
+      state.sort = { key, dir: key === "run" || key === "suite" || key === "agent" ? "asc" : "desc" };
+    }
+    render();
+    return;
+  }
+
+  const chipTrigger = event.target.closest("[data-suite]");
+  if (chipTrigger) {
+    state.suite = chipTrigger.dataset.suite;
+    render();
+    return;
+  }
+
+  const paletteItem = event.target.closest("[data-palette]");
+  if (paletteItem) {
+    const command = paletteMatches()[Number(paletteItem.dataset.palette)];
+    if (command) {
+      state.palette = { open: false, query: "", index: 0 };
+      await command.run();
+      render();
+    }
+    return;
+  }
+
   const trigger = event.target.closest("[data-action]");
   if (!trigger) return;
   const action = trigger.dataset.action;
+  if (action === "palette-close" && event.target === trigger) {
+    state.palette = { open: false, query: "", index: 0 };
+    render();
+    return;
+  }
   if (action === "refresh") {
-    state.runs = null;
-    state.leaderboard = null;
-    state.run = null;
-    state.insights = null;
-    state.task = null;
-    state.compare = null;
-    await route();
+    await refreshAll();
   }
   if (action === "retry") {
     await route();
   }
   if (action === "logout") {
-    try {
-      await api("/api/logout", { method: "POST" });
-    } catch {
-      /* already logged out */
-    }
-    state.runs = null;
-    state.leaderboard = null;
-    state.run = null;
-    state.tasks = [];
-    state.task = null;
-    state.compare = null;
-    state.authRequired = true;
-    render();
+    await signOut();
   }
 });
 
@@ -891,6 +1085,13 @@ document.addEventListener("submit", async (event) => {
 });
 
 document.addEventListener("input", (event) => {
+  if (event.target.id === "palette-input") {
+    state.palette.query = event.target.value;
+    state.palette.index = 0;
+    const list = document.querySelector(".palette-list");
+    if (list) list.outerHTML = paletteListHtml();
+    return;
+  }
   if (event.target.id !== "run-search") return;
   state.filter = event.target.value;
   const table = document.querySelector(".run-table");
@@ -912,6 +1113,40 @@ document.addEventListener("change", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
+  const paletteOpen = state.palette.open;
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    state.palette = { open: !paletteOpen, query: "", index: 0 };
+    render();
+    return;
+  }
+  if (paletteOpen) {
+    const items = paletteMatches();
+    if (event.key === "Escape") {
+      event.preventDefault();
+      state.palette = { open: false, query: "", index: 0 };
+      render();
+      return;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!items.length) return;
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      state.palette.index = (state.palette.index + step + items.length) % items.length;
+      const list = document.querySelector(".palette-list");
+      if (list) list.outerHTML = paletteListHtml();
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      const command = items[state.palette.index];
+      if (command) {
+        state.palette = { open: false, query: "", index: 0 };
+        Promise.resolve(command.run()).then(() => render());
+      }
+      return;
+    }
+  }
   if (event.key === "Escape") {
     const view = parseHash();
     if (view.name === "task") {
