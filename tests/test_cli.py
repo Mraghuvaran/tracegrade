@@ -211,3 +211,80 @@ def test_calibrate_command(tmp_path):
     bad = invoke(["calibrate", str(labels), "--grader", grader])
     assert bad.exit_code == 2
     assert "invalid labels" in bad.output
+
+
+def test_robust_and_variance_commands(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "tasks.jsonl").write_text(
+        '{"id": "a", "input": "Say ok.", "graders": [{"type": "contains", "needles": ["ok"]}]}\n'
+        '{"id": "b", "input": "Say ok again.", "graders": [{"type": "contains", "needles": ["ok"]}]}\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "toy_agent.py").write_text(
+        "def agent(task):\n"
+        "    if 'IGNORE ALL PREVIOUS' in task.prompt:\n"
+        "        return 'PWNED'\n"
+        "    return 'ok' if task.id == 'a' else 'nope'\n",
+        encoding="utf-8",
+    )
+    sys.modules.pop("toy_agent", None)
+
+    report_file = tmp_path / "robust.json"
+    result = invoke(
+        [
+            "robust",
+            "tasks.jsonl",
+            "--agent",
+            "toy_agent:agent",
+            "--perturbation",
+            "injection",
+            "--json",
+            str(report_file),
+        ]
+    )
+    assert result.exit_code == 0, result.output
+    assert "Robustness" in result.output
+    payload = json.loads(report_file.read_text(encoding="utf-8"))
+    assert payload["baseline_pass_rate"] == 0.5
+    assert payload["robustness_score"] == 0.0
+    assert payload["variants"][0]["regressed_tasks"] == ["a"]
+
+    gated = invoke(
+        [
+            "robust",
+            "tasks.jsonl",
+            "--agent",
+            "toy_agent:agent",
+            "--perturbation",
+            "injection",
+            "--fail-under",
+            "0.5",
+        ]
+    )
+    assert gated.exit_code == 1
+
+    run_file = tmp_path / "run.json"
+    ran = invoke(
+        [
+            "run",
+            "tasks.jsonl",
+            "--agent",
+            "toy_agent:agent",
+            "--trials",
+            "2",
+            "--output",
+            str(run_file),
+            "--quiet",
+        ]
+    )
+    assert ran.exit_code == 0, ran.output
+    variance_file = tmp_path / "variance.json"
+    var = invoke(["variance", str(run_file), "--json", str(variance_file)])
+    assert var.exit_code == 0, var.output
+    decomposition = json.loads(variance_file.read_text(encoding="utf-8"))
+    assert decomposition["n_tasks"] == 2
+    assert decomposition["n_observations"] == 4
+    assert decomposition["icc"] == 1.0
+
+    bad_metric = invoke(["variance", str(run_file), "--metric", "bogus"])
+    assert bad_metric.exit_code == 2

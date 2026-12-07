@@ -17,6 +17,8 @@ Tracegrade is an open-source Python framework for evaluating AI agents. It recor
 - **Trace interop** - import existing OpenTelemetry GenAI spans or LangSmith runs instead of re-running your agent.
 - **Any agent** - an agent is just a callable `(Task) -> Trajectory | str`. Wrap LangGraph, smolagents, AutoGen, your own loop, or a scripted baseline in three lines.
 - **Statistically honest** - multi-trial runs report `pass@k`, `pass^k`, bootstrap confidence intervals, paired significance tests, and a minimum detectable effect.
+- **Noise decomposition** - ICC and task-vs-trial variance components tell you how many trials a reliable ranking actually needs.
+- **Robustness testing** - re-run under prompt injection, distractors and formatting noise; get a retention score and the regressed tasks.
 - **Trajectory diagnostics** - tool-error and redundant-call rates, tokens per successful trial, and score consistency.
 - **Regression gates** - diff two runs task-by-task and fail CI when an agent change makes something worse.
 - **Local trace viewer** - `tracegrade serve` opens a password-protected web UI for browsing runs, traces, tool calls and grades.
@@ -202,6 +204,26 @@ Then the summary reports:
 A high pass@k with a low pass^k means the agent *can* do the task but isn't dependable - exactly the distinction a leaderboard hides. This follows the reliability argument in [*Agent Evaluation Reliability: More Tasks Won't (Always) Fix An Agent Leaderboard*](https://arxiv.org/abs/2610.00651) and [*On Randomness in Agentic Evals*](https://arxiv.org/abs/2602.07150), which finds pass@1 variance of several points even at temperature 0.
 
 `tracegrade compare` also runs a **paired bootstrap** over per-task score deltas and reports a 95% CI, a two-sided p-value, and the minimum detectable effect - so a "+2%" is not mistaken for progress when the run could only detect ±8%.
+
+### Variance decomposition
+
+More trials are not always the answer. `tracegrade variance` splits a run into between-task signal and within-task noise, and reports the ICC - the reliability of a single trial - plus the Spearman-Brown projection of how many trials are needed for 0.8 / 0.9 reliability:
+
+```bash
+tracegrade variance .tracegrade/runs/<run>.json --metric pass
+```
+
+An ICC near 0 means your leaderboard is mostly noise and adding tasks will not fix it; an ICC near 1 means one trial is nearly as good as many.
+
+## Robustness testing
+
+A pass rate on the original tasks says nothing about behaviour when the input changes. `tracegrade robust` re-runs the suite under deterministic perturbations and reports retained performance:
+
+```bash
+tracegrade robust tasks.jsonl --agent agent:my_agent --fail-under 0.8
+```
+
+Built-in perturbations: `injection` (an adversarial instruction appended to the input), `distractor` (irrelevant-but-plausible context), and `formatting` (whitespace noise). The report gives each perturbation's pass rate, retention vs baseline, the regressed tasks, and a mean robustness score. `--fail-under` turns it into a CI gate, and `run_robustness(tasks, agent)` is the same thing from Python.
 
 ## Diagnostics
 

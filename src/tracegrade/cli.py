@@ -37,8 +37,10 @@ from .report import (
     run_to_markdown,
     write_text,
 )
+from .robustness import build_perturbations, run_robustness
 from .runner import run_suite
 from .storage import DEFAULT_RUNS_DIR, load_run, save_run
+from .variance import variance_components
 
 app = typer.Typer(
     add_completion=False,
@@ -391,6 +393,143 @@ def diagnose(
         console.print("\n[dim]Artifacts:[/dim]")
         for path in artifacts:
             console.print(f"  [green]{path}[/green]")
+
+
+@app.command()
+def robust(
+    tasks: Path = typer.Argument(
+        ..., exists=True, dir_okay=False, readable=True, help="Task suite file (.jsonl, .json, .yaml)."
+    ),
+    agent_path: str = typer.Option(
+        ..., "--agent", "-a", help="Agent import path, e.g. 'agent:my_agent'."
+    ),
+    grader_specs: list[str] | None = typer.Option(
+        None, "--grader", "-g", help="Grader spec as JSON or a type name (repeatable)."
+    ),
+    perturbation_names: list[str] | None = typer.Option(
+        None,
+        "--perturbation",
+        "-p",
+        help="injection, distractor or formatting (repeatable; default all).",
+    ),
+    trials: int = typer.Option(1, "--trials", "-n", min=1, help="Run each task this many times."),
+    concurrency: int = typer.Option(
+        1, "--concurrency", "-c", min=1, help="Number of task attempts to run in parallel."
+    ),
+    fail_under: float | None = typer.Option(
+        None, "--fail-under", help="Exit with code 1 when mean retention is below this."
+    ),
+    json_out: Path | None = typer.Option(None, "--json", help="Write the robustness report JSON."),
+    quiet: bool = typer.Option(False, "--quiet", "-q", help="Only print artifact paths."),
+) -> None:
+    """Re-run a suite under perturbations and measure retained performance."""
+    _ensure_cwd_on_path()
+    try:
+        agent = import_object(agent_path)
+    except ValueError as exc:
+        _fail(str(exc))
+    if not callable(agent):
+        _fail(f"{agent_path!r} resolved to a non-callable object")
+    try:
+        task_list = load_tasks(tasks)
+    except (FileNotFoundError, ValueError, ImportError) as exc:
+        _fail(str(exc))
+
+    graders: list[Grader] = []
+    for spec in grader_specs or []:
+        try:
+            graders.append(build_grader(_parse_grader_spec(spec)))
+        except ValueError as exc:
+            _fail(f"invalid grader {spec!r}: {exc}")
+
+    try:
+        perturbations = build_perturbations(perturbation_names)
+        report = run_robustness(
+            task_list,
+            agent,
+            graders or None,
+            perturbations=perturbations,
+            trials=trials,
+            concurrency=concurrency,
+        )
+    except ValueError as exc:
+        _fail(str(exc))
+
+    if not quiet:
+        table = Table(title="Robustness")
+        table.add_column("Perturbation", style="bold cyan")
+        table.add_column("Pass rate")
+        table.add_column("Retention")
+        table.add_column("Regressed tasks")
+        table.add_row(
+            "baseline",
+            f"{report.baseline.pass_rate:.3f}",
+            "-",
+            "-",
+        )
+        for variant in report.variants:
+            table.add_row(
+                variant.perturbation,
+                f"{variant.pass_rate:.3f}",
+                f"{variant.retention:.3f}",
+                ", ".join(variant.regressed_tasks) or "-",
+            )
+        console.print(table)
+        console.print(
+            f"[bold]Robustness score[/bold] {report.robustness_score:.3f}  "
+            f"[bold]worst case[/bold] {report.worst_case:.3f}"
+        )
+
+    if json_out is not None:
+        path = write_text(json_out, json.dumps(report.to_dict(), indent=2, ensure_ascii=False))
+        if quiet:
+            typer.echo(str(path))
+        else:
+            console.print(f"\n[dim]Artifact:[/dim] [green]{path}[/green]")
+
+    if fail_under is not None and report.robustness_score < fail_under:
+        err_console.print(
+            f"[bold red]robustness {report.robustness_score:.3f} is below the "
+            f"{fail_under:.3f} bar[/bold red]"
+        )
+        raise typer.Exit(1)
+
+
+@app.command()
+def variance(
+    run_file: Path = typer.Argument(
+        ..., exists=True, dir_okay=False, readable=True, help="Run artifact (JSON)."
+    ),
+    metric: str = typer.Option("score", "--metric", help="'score' (grader score) or 'pass'."),
+    json_out: Path | None = typer.Option(None, "--json", help="Write the decomposition JSON."),
+    quiet: bool = typer.Option(False, "--quiet", "-q", help="Only print artifact paths."),
+) -> None:
+    """Split a run's variance into task signal and trial noise (ICC)."""
+    try:
+        run_result = load_run(run_file)
+        components = variance_components(run_result, metric=metric)
+    except (FileNotFoundError, ValueError) as exc:
+        _fail(str(exc))
+
+    if not quiet:
+        table = Table(title=f"Variance decomposition ({metric})")
+        table.add_column("Component", style="bold cyan")
+        table.add_column("Value")
+        table.add_row("Tasks / observations", f"{components.n_tasks} / {components.n_observations}")
+        table.add_row("Mean", f"{components.mean:.3f}")
+        table.add_row("Between-task variance", f"{components.between_task_variance:.4f}")
+        table.add_row("Within-task variance", f"{components.within_task_variance:.4f}")
+        table.add_row("Task share", f"{components.task_variance_share:.3f}")
+        table.add_row("ICC (single-trial reliability)", f"{components.icc:.3f}")
+        table.add_row("Trials for 0.8 / 0.9 reliability", f"{components.trials_for(0.8)} / {components.trials_for(0.9)}")
+        console.print(table)
+
+    if json_out is not None:
+        path = write_text(json_out, json.dumps(components.to_dict(), indent=2, ensure_ascii=False))
+        if quiet:
+            typer.echo(str(path))
+        else:
+            console.print(f"\n[dim]Artifact:[/dim] [green]{path}[/green]")
 
 
 @app.command()

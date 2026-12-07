@@ -52,6 +52,16 @@ from .models import (
     ToolCall,
     Trajectory,
 )
+from .robustness import (
+    Perturbation,
+    RobustnessReport,
+    RobustnessVariant,
+    build_perturbations,
+    distractor,
+    formatting_noise,
+    prompt_injection,
+    run_robustness,
+)
 from .runner import run_suite
 from .simulations import (
     CallableUser,
@@ -60,6 +70,7 @@ from .simulations import (
     UserSimulator,
     run_conversation,
 )
+from .variance import VarianceComponents, variance_components
 from .version import __version__
 
 __all__ = [
@@ -83,7 +94,10 @@ __all__ = [
     "NoErrorGrader",
     "NonEmptyAnswerGrader",
     "Observation",
+    "Perturbation",
     "RegexGrader",
+    "RobustnessReport",
+    "RobustnessVariant",
     "RunDiagnostics",
     "RunResult",
     "ScriptedUser",
@@ -100,23 +114,30 @@ __all__ = [
     "ToolSequenceGrader",
     "Trajectory",
     "UserSimulator",
+    "VarianceComponents",
     "WeightedGrader",
     "__version__",
     "build_grader",
+    "build_perturbations",
     "calibrate_judge",
     "cohen_kappa",
     "compare_runs",
     "default_graders",
     "diagnose_run",
     "diagnose_trajectory",
+    "distractor",
     "environment_snapshot",
     "file_digest",
+    "formatting_noise",
     "git_snapshot",
     "import_object",
+    "prompt_injection",
     "run_conversation",
     "run_environment",
+    "run_robustness",
     "run_suite",
     "spearman",
     "trajectory_from_langsmith",
     "trajectory_from_otel",
+    "variance_components",
 ]
