@@ -154,3 +154,60 @@ def test_run_rejects_bad_tag(tmp_path, monkeypatch):
 def test_compare_rejects_missing_file(tmp_path):
     result = invoke(["compare", str(tmp_path / "a.json"), str(tmp_path / "b.json")])
     assert result.exit_code == 2
+
+
+def _write_labels(path, rows):
+    path.write_text(
+        "\n".join(json.dumps(row) for row in rows) + "\n",
+        encoding="utf-8",
+    )
+
+
+def test_calibrate_command(tmp_path):
+    labels = tmp_path / "labels.jsonl"
+    _write_labels(
+        labels,
+        [
+            {
+                "task": {"id": "a", "input": "capital?"},
+                "trajectory": {"final_answer": "Paris"},
+                "human_score": 1.0,
+            },
+            {
+                "task": {"id": "b", "input": "capital?"},
+                "trajectory": {"final_answer": "London"},
+                "human_score": 0.0,
+            },
+        ],
+    )
+    grader = '{"type": "contains", "needles": ["Paris"]}'
+    report_file = tmp_path / "calibration.json"
+    result = invoke(
+        [
+            "calibrate",
+            str(labels),
+            "--grader",
+            grader,
+            "--min-kappa",
+            "0.6",
+            "--json",
+            str(report_file),
+        ]
+    )
+    assert result.exit_code == 0, result.output
+    assert "Judge calibration" in result.output
+    report = json.loads(report_file.read_text(encoding="utf-8"))
+    assert report["n"] == 2
+    assert report["kappa"] == 1.0
+    assert report["agreement"] == 1.0
+    assert report["confusion"] == {"tp": 1, "tn": 1, "fp": 0, "fn": 0}
+
+    # A judge that disagrees with the human labels fails the kappa gate.
+    strict = invoke(["calibrate", str(labels), "--grader", '{"type": "contains", "needles": ["zzz"]}', "--min-kappa", "0.6"])
+    assert strict.exit_code == 1
+
+    # Invalid labels are a user error, not a crash.
+    labels.write_text('{"task": {}, "human_score": 2}\n', encoding="utf-8")
+    bad = invoke(["calibrate", str(labels), "--grader", grader])
+    assert bad.exit_code == 2
+    assert "invalid labels" in bad.output

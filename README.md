@@ -10,6 +10,11 @@ Tracegrade is an open-source Python framework for evaluating AI agents. It recor
 [![CI](https://github.com/Mraghuvaran/tracegrade/actions/workflows/ci.yml/badge.svg)](https://github.com/Mraghuvaran/tracegrade/actions)
 
 - **Trajectory-level grading** - tool calls, argument matching, step budgets, final answers, JSON fields, LLM judges.
+- **Execution-based evals** - drive agents inside stateful environments (subprocess adapter included) and grade what actually happened.
+- **Multi-turn simulation** - tau-bench-style simulated users keep the conversation going so context-loss and premature-success failures surface.
+- **Code-execution graders** - any program can grade a trajectory by reading JSON on stdin and returning a verdict.
+- **Judge calibration** - compare judges against human labels with Cohen's kappa, MAE, rank correlation and a confusion matrix before you trust them.
+- **Trace interop** - import existing OpenTelemetry GenAI spans or LangSmith runs instead of re-running your agent.
 - **Any agent** - an agent is just a callable `(Task) -> Trajectory | str`. Wrap LangGraph, smolagents, AutoGen, your own loop, or a scripted baseline in three lines.
 - **Statistically honest** - multi-trial runs report `pass@k`, `pass^k`, bootstrap confidence intervals, paired significance tests, and a minimum detectable effect.
 - **Trajectory diagnostics** - tool-error and redundant-call rates, tokens per successful trial, and score consistency.
@@ -127,6 +132,7 @@ agent = ToolLoopAgent(
 | `no_error` | Agent reported no error | - |
 | `non_empty_answer` | The agent produced any final answer | - |
 | `llm_judge` | Rubric-based LLM judging via any judge callable | `judge`, `rubric`, `pass_threshold` |
+| `subprocess` | A command grades the JSON task + trajectory | `command`, `timeout_s`, `shell`, `env`, `pass_exit_codes` |
 | `weighted` | Weighted average of nested graders | `graders`, `threshold` |
 | `all_of` / `any_of` | Boolean composition of nested graders | `graders` |
 
@@ -168,6 +174,16 @@ run = run_suite(tasks, agent, [judge])
 
 The judge prompt includes the task, rubric, final answer, tool names, and a compact trajectory excerpt. Set `samples=3` to grade each trajectory three times and aggregate (`mean`, `median` or `min`) - the report includes per-sample scores and an agreement measure, because judge alignment degrades on harder agentic tasks. Unparseable judge output and judge exceptions become zero scores with a rationale - they never crash a run.
 
+### Judge calibration
+
+Before trusting a judge, check it against human labels:
+
+```bash
+tracegrade calibrate labels.jsonl --grader '{"type": "llm_judge", "judge": "my_judges:grade", "rubric": "..."}' --min-kappa 0.6
+```
+
+Each line of `labels.jsonl` is `{"task": {...}, "trajectory": {...}, "human_score": 0.0-1.0}`. The report shows raw agreement, Cohen's kappa with its Landis-Koch interpretation, mean absolute error, Spearman rank correlation, the pass/fail confusion matrix, and the individual disagreements so you can read the cases the judge gets wrong. `--min-kappa` exits with code 1 when the judge is not trustworthy enough, so calibration gates CI like any other check.
+
 ## Multiple trials and reliability
 
 Agent evals are noisy, and a single pass rate hides it. Run each task several times:
@@ -194,6 +210,56 @@ tracegrade diagnose .tracegrade/runs/<run>.json --json profile.json --markdown p
 ```
 
 Profiles a run beyond pass rates: tool-error rate, redundant (consecutive duplicate) tool calls, mean step spread, tokens per passed trial, score consistency across trials, and the minimum detectable effect. This follows the reliability framing in [*Towards a Science of AI Agent Reliability*](https://arxiv.org/abs/2602.16666): one success number hides operational flaws, so consistency and cost get reported alongside accuracy.
+
+## Execution-based evals
+
+Static grading only sees what the agent produced; execution-based evals see what happens when it acts. An environment is anything with `reset(task)`, `step(action)` and `close()`, returning an `Observation(text, done, reward, info)`:
+
+```python
+from tracegrade import Observation, Task, run_environment
+
+class Counter:
+    def reset(self, task):
+        self.value = 0
+        return Observation("count is 0")
+    def step(self, action):
+        self.value += 1
+        return Observation(f"count is {self.value}", reward=1.0, done=self.value >= 3)
+    def close(self):
+        pass
+
+result = run_environment(Task(id="count", input="count to three"), Counter(), my_policy)
+print(result.total_reward, result.trajectory.final_answer)
+```
+
+`SubprocessEnvironment(command)` speaks newline-delimited JSON to a child process, so a sandbox, simulator or harness in any language can serve as the environment. Timeouts, early exits and invalid JSON become recorded trajectory errors, never crashes.
+
+## Multi-turn user simulation
+
+Some failures only appear across turns. `run_conversation` alternates an agent with a user simulator until either side emits the stop marker (`###STOP###`) or the turn budget is exhausted:
+
+```python
+from tracegrade import ScriptedUser, run_conversation
+
+result = run_conversation(task, my_agent_reply, ScriptedUser(["It's order 42.", "Thanks!"]), max_turns=6)
+print(result.stopped_by, result.trajectory.final_answer)
+```
+
+A simulator is anything with `respond(conversation) -> str`; `CallableUser` wraps an LLM call, `ScriptedUser` keeps tests deterministic.
+
+## Import existing traces
+
+Already have traces? Convert them instead of re-running:
+
+```python
+import json
+from tracegrade import trajectory_from_langsmith, trajectory_from_otel
+
+otel_trajectory = trajectory_from_otel(json.load(open("otlp-trace.json")))
+langsmith_trajectory = trajectory_from_langsmith(json.load(open("langsmith-run.json")))
+```
+
+OTel import understands OTLP JSON exports and flat span lists, GenAI attributes (`gen_ai.operation.name`, `gen_ai.tool.name`, `gen_ai.output.messages`, token usage), span ordering and error statuses. LangSmith import walks nested `child_runs`, mapping LLM turns to assistant steps and tool runs to tool steps.
 
 ## Local trace viewer
 
@@ -290,9 +356,7 @@ Tracegrade's design is informed by recent work on agent-evaluation methodology:
 - Hosted dashboard (upload run artifacts, compare across a team)
 - Dataset versioning and task-level slicing
 - Cost budgets and per-model pricing
-- Importers for OpenTelemetry / LangSmith traces
-- Sandboxed code-execution graders
-- Judge calibration against human labels
+- More environment adapters (Docker sandbox, browser/WebArena driver)
 
 ## Contributing
 

@@ -13,6 +13,7 @@ from rich.console import Console
 from rich.table import Table
 
 from . import __version__
+from .calibration import CalibrationExample, calibrate_judge
 from .compare import compare_runs
 from .dataset import load_tasks
 from .diagnostics import diagnose_run
@@ -119,6 +120,16 @@ def _parse_tags(tags: list[str] | None) -> dict[str, str]:
             raise ValueError(f"--tag has an empty key: {tag!r}")
         metadata[key.strip()] = value.strip()
     return metadata
+
+
+def _load_calibration_examples(path: Path) -> list[CalibrationExample]:
+    text = path.read_text(encoding="utf-8")
+    if path.suffix.lower() == ".json":
+        payload = json.loads(text)
+        rows = payload if isinstance(payload, list) else [payload]
+    else:
+        rows = [json.loads(line) for line in text.splitlines() if line.strip()]
+    return [CalibrationExample.from_dict(row) for row in rows]
 
 
 @app.command()
@@ -380,6 +391,81 @@ def diagnose(
         console.print("\n[dim]Artifacts:[/dim]")
         for path in artifacts:
             console.print(f"  [green]{path}[/green]")
+
+
+@app.command()
+def calibrate(
+    labels: Path = typer.Argument(
+        ...,
+        exists=True,
+        dir_okay=False,
+        readable=True,
+        help="Labeled examples (.jsonl or .json): task, trajectory, human_score.",
+    ),
+    grader_specs: list[str] = typer.Option(
+        ...,
+        "--grader",
+        "-g",
+        help="Judge spec as JSON or a type name (repeatable; multiple specs must all pass).",
+    ),
+    pass_threshold: float = typer.Option(
+        0.5, "--pass-threshold", min=0.0, max=1.0, help="Score cutoff for pass/fail agreement."
+    ),
+    min_kappa: float | None = typer.Option(
+        None, "--min-kappa", help="Exit with code 1 unless Cohen's kappa reaches this bar."
+    ),
+    json_out: Path | None = typer.Option(None, "--json", help="Write the calibration report JSON."),
+    quiet: bool = typer.Option(False, "--quiet", "-q", help="Only print artifact paths."),
+) -> None:
+    """Measure how well a judge agrees with human labels."""
+    try:
+        examples = _load_calibration_examples(labels)
+    except (ValueError, KeyError, TypeError) as exc:
+        _fail(f"invalid labels file {labels}: {exc}")
+
+    specs = [_parse_grader_spec(spec) for spec in grader_specs]
+    try:
+        grader = build_grader(specs[0] if len(specs) == 1 else {"type": "all_of", "graders": specs})
+        report = calibrate_judge(grader, examples, pass_threshold=pass_threshold)
+    except ValueError as exc:
+        _fail(str(exc))
+
+    if not quiet:
+        table = Table(title=f"Judge calibration (n={report.n})")
+        table.add_column("Metric", style="bold cyan")
+        table.add_column("Value")
+        table.add_row("Agreement", f"{report.agreement:.3f}")
+        table.add_row("Cohen's kappa", f"{report.kappa:.3f} ({report.interpretation})")
+        table.add_row("Mean absolute error", f"{report.mae:.3f}")
+        table.add_row("Spearman", "n/a" if report.spearman is None else f"{report.spearman:.3f}")
+        confusion = report.confusion
+        table.add_row(
+            "Confusion",
+            f"tp={confusion['tp']} tn={confusion['tn']} fp={confusion['fp']} fn={confusion['fn']}",
+        )
+        table.add_row(
+            "Pass rate", f"human {report.human_pass_rate:.2f} vs judge {report.judge_pass_rate:.2f}"
+        )
+        table.add_row("Reliable", "yes" if report.is_reliable() else "no (needs n>=20, kappa>=0.6)")
+        console.print(table)
+        for item in report.disagreements:
+            console.print(
+                f"  [yellow]task {item['task_id']}[/yellow]: human {item['human_score']:.2f} "
+                f"vs judge {item['judge_score']:.2f} - {item['rationale']}"
+            )
+
+    if json_out is not None:
+        path = write_text(json_out, json.dumps(report.to_dict(), indent=2, ensure_ascii=False))
+        if quiet:
+            typer.echo(str(path))
+        else:
+            console.print(f"\n[dim]Artifact:[/dim] [green]{path}[/green]")
+
+    if min_kappa is not None and report.kappa < min_kappa:
+        err_console.print(
+            f"[bold red]kappa {report.kappa:.3f} is below the {min_kappa:.3f} bar[/bold red]"
+        )
+        raise typer.Exit(1)
 
 
 @app.command()

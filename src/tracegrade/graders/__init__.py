@@ -16,6 +16,7 @@ from .answer import (
     parse_json_answer,
 )
 from .base import FunctionGrader, Grader, as_grader, clamp01, clip
+from .code import SubprocessGrader
 from .composite import AllOfGrader, AnyOfGrader, WeightedGrader
 from .llm import LLMJudgeGrader, judge_from_openai, parse_judge_output
 from .tools import (
@@ -44,6 +45,7 @@ __all__ = [
     "NonEmptyAnswerGrader",
     "RegexGrader",
     "StepEfficiencyGrader",
+    "SubprocessGrader",
     "ToolArgsGrader",
     "ToolSequenceGrader",
     "WeightedGrader",

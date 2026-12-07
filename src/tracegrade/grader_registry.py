@@ -28,6 +28,7 @@ from .graders import (
     NonEmptyAnswerGrader,
     RegexGrader,
     StepEfficiencyGrader,
+    SubprocessGrader,
     ToolArgsGrader,
     ToolSequenceGrader,
     WeightedGrader,
@@ -51,6 +52,7 @@ GRADER_REGISTRY: dict[str, type] = {
     "weighted": WeightedGrader,
     "all_of": AllOfGrader,
     "any_of": AnyOfGrader,
+    "subprocess": SubprocessGrader,
 }
 
 GRADER_DESCRIPTIONS: dict[str, str] = {
@@ -69,6 +71,7 @@ GRADER_DESCRIPTIONS: dict[str, str] = {
     "weighted": "Weighted average of nested graders.",
     "all_of": "Every nested grader must pass.",
     "any_of": "At least one nested grader must pass.",
+    "subprocess": "Grade by running a command against the JSON task + trajectory.",
 }
 
 
