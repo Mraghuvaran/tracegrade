@@ -5,6 +5,8 @@ compare runs with confidence intervals instead of vibes.
 """
 
 from .compare import Comparison, TaskDelta, compare_runs
+from .diagnostics import RunDiagnostics, diagnose_run, diagnose_trajectory
+from .environment import environment_snapshot, file_digest, git_snapshot
 from .grader_registry import build_grader, default_graders, import_object
 from .graders import (
     AllOfGrader,
@@ -35,8 +37,7 @@ from .models import (
     Trajectory,
 )
 from .runner import run_suite
-
-__version__ = "0.1.0"
+from .version import __version__
 
 __all__ = [
     "AllOfGrader",
@@ -53,6 +54,7 @@ __all__ = [
     "NoErrorGrader",
     "NonEmptyAnswerGrader",
     "RegexGrader",
+    "RunDiagnostics",
     "RunResult",
     "Step",
     "StepEfficiencyGrader",
@@ -69,6 +71,11 @@ __all__ = [
     "build_grader",
     "compare_runs",
     "default_graders",
+    "diagnose_run",
+    "diagnose_trajectory",
+    "environment_snapshot",
+    "file_digest",
+    "git_snapshot",
     "import_object",
     "run_suite",
 ]

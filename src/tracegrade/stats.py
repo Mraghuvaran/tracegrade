@@ -12,6 +12,7 @@ import math
 import random
 import statistics
 from collections.abc import Callable, Sequence
+from statistics import NormalDist
 
 Statistic = Callable[[Sequence[float]], float]
 
@@ -104,6 +105,71 @@ def pass_at_k(passes: Sequence[bool], k: int | None = None) -> float:
     if n - successes < k:
         return 1.0
     return 1.0 - math.comb(n - successes, k) / math.comb(n, k)
+
+
+def bootstrap_p_value(
+    deltas: Sequence[float],
+    n_resamples: int = 2000,
+    seed: int = 0,
+) -> float:
+    """Two-sided bootstrap p-value for H0: mean(deltas) == 0.
+
+    Percentile bootstrap of the mean, recentred under the null. Uses the
+    standard ``(extreme + 1) / (n + 1)`` correction so the value is never 0.
+    """
+    deltas = [float(d) for d in deltas]
+    if not deltas:
+        return 1.0
+    observed = mean(deltas)
+    if observed == 0:
+        return 1.0
+    rng = random.Random(seed)
+    size = len(deltas)
+    extreme = 0
+    for _ in range(n_resamples):
+        resampled = mean([deltas[rng.randrange(size)] for _ in range(size)])
+        if abs(resampled - observed) >= abs(observed):
+            extreme += 1
+    return min(1.0, (extreme + 1) / (n_resamples + 1))
+
+
+def minimum_detectable_effect(
+    values: Sequence[float],
+    alpha: float = 0.05,
+    power: float = 0.8,
+) -> float:
+    """Smallest mean difference detectable at ``alpha`` with ``power``.
+
+    Normal approximation from the observed spread: agents are noisy, so a run
+    with few trials can only honestly claim to detect large effects. Returns
+    0.0 when there is not enough data to estimate noise.
+    """
+    values = [float(v) for v in values]
+    n = len(values)
+    spread = stdev(values)
+    if n < 2 or spread == 0:
+        return 0.0
+    z_alpha = NormalDist().inv_cdf(1 - alpha / 2)
+    z_power = NormalDist().inv_cdf(power)
+    return (z_alpha + z_power) * spread / math.sqrt(n)
+
+
+def required_trials(
+    effect: float,
+    values: Sequence[float],
+    alpha: float = 0.05,
+    power: float = 0.8,
+) -> int:
+    """Trials needed to detect ``effect`` given the observed spread."""
+    values = [float(v) for v in values]
+    if effect <= 0:
+        raise ValueError("effect must be positive")
+    spread = stdev(values)
+    if len(values) < 2 or spread == 0:
+        return 1
+    z_alpha = NormalDist().inv_cdf(1 - alpha / 2)
+    z_power = NormalDist().inv_cdf(power)
+    return max(1, math.ceil(((z_alpha + z_power) * spread / effect) ** 2))
 
 
 def summarize(values: Sequence[float], with_ci: bool = True) -> dict[str, float]:

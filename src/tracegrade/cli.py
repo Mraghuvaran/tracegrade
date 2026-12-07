@@ -15,6 +15,8 @@ from rich.table import Table
 from . import __version__
 from .compare import compare_runs
 from .dataset import load_tasks
+from .diagnostics import diagnose_run
+from .environment import environment_snapshot
 from .grader_registry import (
     GRADER_DESCRIPTIONS,
     GRADER_REGISTRY,
@@ -25,7 +27,9 @@ from .graders import Grader
 from .report import (
     comparison_to_json,
     comparison_to_markdown,
+    diagnostics_to_markdown,
     print_comparison,
+    print_diagnostics,
     print_run,
     run_to_html,
     run_to_json,
@@ -33,7 +37,7 @@ from .report import (
     write_text,
 )
 from .runner import run_suite
-from .storage import load_run, save_run
+from .storage import DEFAULT_RUNS_DIR, load_run, save_run
 
 app = typer.Typer(
     add_completion=False,
@@ -216,6 +220,7 @@ def run(
             concurrency=concurrency,
             retries=retries,
             metadata=metadata,
+            config={"environment": environment_snapshot(tasks)},
         )
     except (TypeError, ValueError) as exc:
         _fail(str(exc))
@@ -338,6 +343,67 @@ def list_graders() -> None:
     for name, cls in GRADER_REGISTRY.items():
         table.add_row(name, cls.__name__, GRADER_DESCRIPTIONS.get(name, ""))
     console.print(table)
+
+
+@app.command()
+def diagnose(
+    run_file: Path = typer.Argument(
+        ..., exists=True, dir_okay=False, readable=True, help="Run artifact (JSON)."
+    ),
+    json_out: Path | None = typer.Option(None, "--json", help="Write diagnostics JSON."),
+    markdown_out: Path | None = typer.Option(
+        None, "--markdown", help="Write diagnostics Markdown."
+    ),
+    quiet: bool = typer.Option(False, "--quiet", "-q", help="Only print artifact paths."),
+) -> None:
+    """Profile a run: tool hygiene, efficiency, consistency and power."""
+    try:
+        run_result = load_run(run_file)
+    except (FileNotFoundError, ValueError) as exc:
+        _fail(str(exc))
+
+    diagnostics = diagnose_run(run_result)
+    if not quiet:
+        print_diagnostics(diagnostics)
+
+    artifacts: list[Path] = []
+    if json_out is not None:
+        artifacts.append(
+            write_text(json_out, json.dumps(diagnostics.to_dict(), indent=2, ensure_ascii=False))
+        )
+    if markdown_out is not None:
+        artifacts.append(write_text(markdown_out, diagnostics_to_markdown(run_result, diagnostics)))
+    if quiet:
+        for path in artifacts:
+            typer.echo(str(path))
+    elif artifacts:
+        console.print("\n[dim]Artifacts:[/dim]")
+        for path in artifacts:
+            console.print(f"  [green]{path}[/green]")
+
+
+@app.command()
+def serve(
+    host: str = typer.Option("127.0.0.1", "--host", help="Address to bind (loopback by default)."),
+    port: int = typer.Option(8321, "--port", "-p", min=1, max=65535, help="Port to listen on."),
+    runs_dir: Path = typer.Option(
+        DEFAULT_RUNS_DIR, "--runs-dir", help="Directory containing run artifacts."
+    ),
+    password: str | None = typer.Option(
+        None, "--password", help="Login password (default: generated, or $TRACEGRADE_PASSWORD)."
+    ),
+    open_viewer: bool = typer.Option(False, "--open", help="Open the viewer in your browser."),
+) -> None:
+    """Serve a local web viewer for your run artifacts (with login)."""
+    from .server import serve as serve_viewer
+
+    serve_viewer(
+        host=host,
+        port=port,
+        runs_dir=runs_dir,
+        password=password,
+        open_browser=open_viewer,
+    )
 
 
 def main() -> None:

@@ -107,7 +107,7 @@ const FEATURES = [
   {
     glyph: "±",
     title: "Honest statistics",
-    body: "Multi-trial runs report pass@k, pass^k and bootstrap 95% confidence intervals, so you can tell a real improvement from noise.",
+    body: "Multi-trial runs report pass@k, pass^k, bootstrap 95% confidence intervals and paired significance tests, so you can tell a real improvement from noise.",
   },
   {
     glyph: "⊟",
@@ -117,7 +117,7 @@ const FEATURES = [
   {
     glyph: "▤",
     title: "Reports you can share",
-    body: "Self-contained HTML with per-task score bars and grader rationales, plus Markdown and JSON artifacts. No server required.",
+    body: "Self-contained HTML with per-task score bars and grader rationales, plus Markdown and JSON. Or browse everything in the built-in local viewer: tracegrade serve.",
   },
   {
     glyph: "⧉",

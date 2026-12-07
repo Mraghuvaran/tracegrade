@@ -11,8 +11,10 @@ Tracegrade is an open-source Python framework for evaluating AI agents. It recor
 
 - **Trajectory-level grading** - tool calls, argument matching, step budgets, final answers, JSON fields, LLM judges.
 - **Any agent** - an agent is just a callable `(Task) -> Trajectory | str`. Wrap LangGraph, smolagents, AutoGen, your own loop, or a scripted baseline in three lines.
-- **Statistically honest** - multi-trial runs report `pass@k`, `pass^k`, and bootstrap 95% confidence intervals.
+- **Statistically honest** - multi-trial runs report `pass@k`, `pass^k`, bootstrap confidence intervals, paired significance tests, and a minimum detectable effect.
+- **Trajectory diagnostics** - tool-error and redundant-call rates, tokens per successful trial, and score consistency.
 - **Regression gates** - diff two runs task-by-task and fail CI when an agent change makes something worse.
+- **Local trace viewer** - `tracegrade serve` opens a password-protected web UI for browsing runs, traces, tool calls and grades.
 - **Zero lock-in** - runs are plain JSON; reports are self-contained HTML/Markdown; no hosted service required.
 
 ## Install
@@ -164,7 +166,7 @@ judge = LLMJudgeGrader(
 run = run_suite(tasks, agent, [judge])
 ```
 
-The judge prompt includes the task, rubric, final answer, tool names, and a compact trajectory excerpt. Unparseable judge output and judge exceptions become zero scores with a rationale - they never crash a run.
+The judge prompt includes the task, rubric, final answer, tool names, and a compact trajectory excerpt. Set `samples=3` to grade each trajectory three times and aggregate (`mean`, `median` or `min`) - the report includes per-sample scores and an agreement measure, because judge alignment degrades on harder agentic tasks. Unparseable judge output and judge exceptions become zero scores with a rationale - they never crash a run.
 
 ## Multiple trials and reliability
 
@@ -181,7 +183,33 @@ Then the summary reports:
 - **95% CI** - percentile bootstrap interval on the pass rate and mean score.
 - **per-task variance** - stored in the run artifact and shown in reports.
 
-A high pass@k with a low pass^k means the agent *can* do the task but isn't dependable - exactly the distinction a leaderboard hides. This follows the reliability argument in [*Agent Evaluation Reliability: More Tasks Won't (Always) Fix An Agent Leaderboard*](https://arxiv.org/abs/2610.00651).
+A high pass@k with a low pass^k means the agent *can* do the task but isn't dependable - exactly the distinction a leaderboard hides. This follows the reliability argument in [*Agent Evaluation Reliability: More Tasks Won't (Always) Fix An Agent Leaderboard*](https://arxiv.org/abs/2610.00651) and [*On Randomness in Agentic Evals*](https://arxiv.org/abs/2602.07150), which finds pass@1 variance of several points even at temperature 0.
+
+`tracegrade compare` also runs a **paired bootstrap** over per-task score deltas and reports a 95% CI, a two-sided p-value, and the minimum detectable effect - so a "+2%" is not mistaken for progress when the run could only detect ±8%.
+
+## Diagnostics
+
+```bash
+tracegrade diagnose .tracegrade/runs/<run>.json --json profile.json --markdown profile.md
+```
+
+Profiles a run beyond pass rates: tool-error rate, redundant (consecutive duplicate) tool calls, mean step spread, tokens per passed trial, score consistency across trials, and the minimum detectable effect. This follows the reliability framing in [*Towards a Science of AI Agent Reliability*](https://arxiv.org/abs/2602.16666): one success number hides operational flaws, so consistency and cost get reported alongside accuracy.
+
+## Local trace viewer
+
+```bash
+tracegrade serve                 # http://127.0.0.1:8321
+tracegrade serve --open          # opens your browser
+```
+
+A local, password-protected web UI over `.tracegrade/runs`:
+
+- run list with pass-rate meters, suites, agents and timestamps;
+- per-task list, and a trace inspector with every trial, step, tool call, argument payload, grade and rationale;
+- run comparison view with regressions highlighted;
+- no external services, no telemetry, and every asset served locally.
+
+The login password is printed in the terminal at startup (or pass `--password`, or set `TRACEGRADE_PASSWORD`). Sessions are HMAC-signed, HttpOnly and SameSite=Strict; the server binds to loopback by default.
 
 ## Compare runs and gate CI
 
@@ -216,7 +244,7 @@ The HTML report is a single self-contained file (inline CSS, no JavaScript): sum
 ## Programmatic API
 
 ```python
-from tracegrade import ContainsGrader, StepEfficiencyGrader, run_suite
+from tracegrade import ContainsGrader, StepEfficiencyGrader, diagnose_run, run_suite
 
 run = run_suite(
     tasks,
@@ -230,6 +258,7 @@ run = run_suite(
 
 print(run.pass_rate, run.pass_hat_k, run.pass_rate_ci)
 print(run.task_aggregates()["capital-france"].mean_score)
+print(diagnose_run(run).to_dict())  # tool hygiene, cost per pass, consistency, MDE
 
 from tracegrade.storage import save_run
 path = save_run(run)  # .tracegrade/runs/<run_id>.json
@@ -243,7 +272,7 @@ Everything in a run is serializable: tasks, trajectories, tool calls and argumen
 .tracegrade/runs/20261207-101412-9235bd.json
 ```
 
-Each artifact records the agent, suite, config (trials, concurrency, retries, Python, platform), metadata tags (`--tag model=...`), summary metrics, and every trial's trajectory and grades. Because evaluation conditions confound results, Tracegrade records them: two runs are only comparable when you know what differed.
+Each artifact records the agent, suite, config (trials, concurrency, retries, Python, platform), metadata tags (`--tag model=...`), summary metrics, and every trial's trajectory and grades. It also stores a reproducibility snapshot: Tracegrade version, Python/platform, the SHA-256 of the task file, and the git commit/branch/dirty state when run inside a repository. Because evaluation conditions confound results, Tracegrade records them: two runs are only comparable when you know what differed.
 
 ## Design notes
 
@@ -251,6 +280,9 @@ Tracegrade's design is informed by recent work on agent-evaluation methodology:
 
 - [*The Necessity of a Unified Framework for LLM-Based Agent Evaluation*](https://arxiv.org/abs/2602.03238) - evaluation outcomes are confounded by prompts, toolsets, and environment; Tracegrade records run configuration and grades the trajectory, not just the output.
 - [*Agent Evaluation Reliability: More Tasks Won't (Always) Fix An Agent Leaderboard*](https://arxiv.org/abs/2610.00651) - reliability is claim-dependent; multi-trial `pass^k` and bootstrap intervals make uncertainty visible.
+- [*On Randomness in Agentic Evals*](https://arxiv.org/abs/2602.07150) - single-run pass@1 varies by several points even at temperature 0; run multiple trials and report the full pass@k / pass^k envelope.
+- [*Towards a Science of AI Agent Reliability*](https://arxiv.org/abs/2602.16666) - one success metric hides operational flaws; Tracegrade profiles consistency, tool errors, redundancy and cost per success.
+- [*AgentJudgeBench*](https://arxiv.org/abs/2608.26623) - LLM judge alignment degrades with task difficulty; judges support multi-sample self-consistency and report agreement.
 - [*MASEval*](https://arxiv.org/abs/2603.08835) - the whole system is the unit of analysis; since an agent is just a callable, you can swap scaffolds and compare runs directly.
 
 ## Roadmap

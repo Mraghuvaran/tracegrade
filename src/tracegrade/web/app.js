@@ -1,0 +1,706 @@
+/* Tracegrade local viewer
+ * Vanilla ES modules, hash routing, no build step.
+ */
+
+const state = {
+  authRequired: false,
+  loginError: "",
+  runs: null,
+  run: null,
+  tasks: [],
+  task: null,
+  compare: null,
+  compareParams: { baseline: "", candidate: "", threshold: "0" },
+  filter: "",
+  error: null,
+};
+
+class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
+}
+
+// ---------------------------------------------------------------- utilities
+
+async function api(path, { method = "GET", body } = {}) {
+  const response = await fetch(path, {
+    method,
+    credentials: "same-origin",
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let data = {};
+  try {
+    data = await response.json();
+  } catch {
+    /* empty or non-JSON body */
+  }
+  if (response.status === 401) {
+    state.authRequired = true;
+    throw new ApiError("unauthorized", 401);
+  }
+  if (!response.ok) {
+    throw new ApiError(data.error || response.statusText, response.status);
+  }
+  return data;
+}
+
+const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ESCAPES[char]);
+}
+
+function fmtPct(value, digits = 1) {
+  return value === null || value === undefined ? "n/a" : `${(value * 100).toFixed(digits)}%`;
+}
+
+function fmtScore(value) {
+  return value === null || value === undefined ? "n/a" : Number(value).toFixed(2);
+}
+
+function signed(value, digits = 2, suffix = "") {
+  if (value === null || value === undefined) return "n/a";
+  const number = Number(value);
+  if (Math.abs(number) < 1e-12) return `0${suffix}`;
+  return `${number > 0 ? "+" : ""}${number.toFixed(digits)}${suffix}`;
+}
+
+function signedPct(value) {
+  return value === null || value === undefined ? "n/a" : `${signed(value * 100, 1)}pp`;
+}
+
+function compact(value) {
+  return new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(
+    Number(value || 0),
+  );
+}
+
+function fmtDate(iso) {
+  if (!iso) return "unknown time";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+
+function relTime(iso) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const seconds = Math.round((Date.now() - date.getTime()) / 1000);
+  if (seconds < 60) return "just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+  if (seconds < 86400 * 7) return `${Math.floor(seconds / 86400)}d ago`;
+  return date.toLocaleDateString();
+}
+
+function toneFor(rate) {
+  if (rate >= 0.999) return "pass";
+  if (rate <= 0) return "fail";
+  return "partial";
+}
+
+function meterTone(rate) {
+  if (rate >= 0.9) return "";
+  if (rate >= 0.5) return "warn";
+  return "bad";
+}
+
+// ---------------------------------------------------------------- icons
+
+const ICONS = {
+  runs: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>`,
+  compare: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v12m0 0-3-3m3 3 3-3M17 20V8m0 0-3 3m3-3 3 3"/></svg>`,
+  refresh: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>`,
+  arrow: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>`,
+  logo: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h3M4 17v2a1 1 0 0 0 1 1h3M20 7V5a1 1 0 0 0-1-1h-3M20 17v2a1 1 0 0 1-1 1h-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8.5 12.5l2.5 2.5 4.5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+};
+
+// ---------------------------------------------------------------- routing
+
+function parseHash() {
+  const raw = window.location.hash.replace(/^#\/?/, "");
+  const [pathPart, queryPart = ""] = raw.split("?");
+  const segments = pathPart.split("/").filter(Boolean).map((segment) => {
+    try {
+      return decodeURIComponent(segment);
+    } catch {
+      return segment;
+    }
+  });
+  const params = new URLSearchParams(queryPart);
+  if (segments[0] === "compare") return { name: "compare", params };
+  if (segments[0] === "runs" && segments[1]) {
+    return segments[2]
+      ? { name: "task", runId: segments[1], taskId: segments[2] }
+      : { name: "run", runId: segments[1] };
+  }
+  return { name: "runs" };
+}
+
+async function refreshRuns() {
+  const data = await api("/api/runs");
+  state.runs = data.runs;
+  state.authRequired = false;
+}
+
+async function loadRun(runId) {
+  if (state.run && state.run.run_id === runId) return;
+  state.run = null;
+  state.tasks = [];
+  state.task = null;
+  const data = await api(`/api/runs/${encodeURIComponent(runId)}`);
+  state.run = data.run;
+  state.tasks = data.tasks;
+}
+
+async function loadTask(taskId) {
+  if (state.task && state.task.task_id === taskId) return;
+  state.task = null;
+  const data = await api(
+    `/api/runs/${encodeURIComponent(state.run.run_id)}/tasks/${encodeURIComponent(taskId)}`,
+  );
+  state.task = data;
+}
+
+async function loadCompare(params) {
+  if (!state.runs || state.runs.length === 0) {
+    state.compare = null;
+    return;
+  }
+  const ids = state.runs.map((run) => run.run_id);
+  const pick = (value, fallback) => (value && ids.includes(value) ? value : fallback);
+  const baseline = pick(params.get("baseline"), ids[1] || ids[0]);
+  const candidate = pick(params.get("candidate"), ids[0]);
+  const threshold = params.get("threshold") || "0";
+  state.compareParams = { baseline, candidate, threshold };
+  const query = new URLSearchParams({ baseline, candidate, threshold });
+  state.compare = await api(`/api/compare?${query.toString()}`);
+}
+
+async function route() {
+  const view = parseHash();
+  state.error = null;
+  try {
+    if (!state.runs) await refreshRuns();
+    if (view.name === "run" || view.name === "task") await loadRun(view.runId);
+    if (view.name === "task") await loadTask(view.taskId);
+    if (view.name === "compare") await loadCompare(view.params);
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 401)) {
+      state.error = error.message || "Something went wrong";
+    }
+  }
+  render();
+}
+
+// ---------------------------------------------------------------- views
+
+function loginView() {
+  return `
+  <div class="gate">
+    <div class="gate-panel">
+      <div class="brand">${ICONS.logo}<span>tracegrade</span></div>
+      <p class="gate-sub">Local trace viewer</p>
+      <form data-form="login" novalidate>
+        ${state.loginError ? `<p class="gate-error">${esc(state.loginError)}</p>` : ""}
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" autofocus required />
+        </div>
+        <button class="btn btn-primary" type="submit">Unlock viewer</button>
+      </form>
+      <p class="gate-hint">The password is printed in the terminal running <code>tracegrade serve</code>.</p>
+    </div>
+  </div>`;
+}
+
+function navItem(href, icon, label, active, count) {
+  return `<a class="nav-item${active ? " active" : ""}" href="${href}">${icon}<span>${label}</span>${
+    count !== undefined ? `<span class="count">${count}</span>` : ""
+  }</a>`;
+}
+
+function shellView() {
+  const view = parseHash();
+  const isCompare = view.name === "compare";
+  const runCount = state.runs ? state.runs.length : "";
+  return `
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="#/runs">${ICONS.logo}<span>tracegrade</span></a>
+      <nav class="nav" aria-label="Views">
+        ${navItem("#/runs", ICONS.runs, "Runs", !isCompare, runCount)}
+        ${navItem("#/compare", ICONS.compare, "Compare", isCompare)}
+      </nav>
+      <div class="rail-foot">
+        <span class="conn"><span class="dot"></span><span>localhost</span></span>
+        <button class="logout" type="button" data-action="logout">Sign out</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="crumbs">${crumbs(view)}</div>
+        <div class="top-actions">
+          <a class="top-link" href="https://github.com/Mraghuvaran/tracegrade" target="_blank" rel="noreferrer">Docs ${ICONS.arrow}</a>
+        </div>
+      </header>
+      <div class="content">${contentView(view)}</div>
+    </main>
+  </div>`;
+}
+
+function crumbs(view) {
+  if (view.name === "run") {
+    return `<a href="#/runs">Runs</a><span class="sep">/</span><span class="current">${esc(view.runId)}</span>`;
+  }
+  if (view.name === "task") {
+    return `<a href="#/runs">Runs</a><span class="sep">/</span><a href="#/runs/${encodeURIComponent(view.runId)}">${esc(view.runId)}</a><span class="sep">/</span><span class="current">${esc(view.taskId)}</span>`;
+  }
+  if (view.name === "compare") {
+    return `<a href="#/runs">Runs</a><span class="sep">/</span><span class="current">Compare</span>`;
+  }
+  return `<span class="current">Runs</span>`;
+}
+
+function contentView(view) {
+  if (view.name === "runs") return runsView();
+  if (view.name === "run" || view.name === "task") return runView();
+  if (view.name === "compare") return compareView();
+  return runsView();
+}
+
+// -- runs list --------------------------------------------------------- #
+
+function filteredRuns() {
+  const needle = state.filter.trim().toLowerCase();
+  if (!needle) return state.runs || [];
+  return (state.runs || []).filter((run) =>
+    [run.run_id, run.suite_name, run.agent, ...Object.values(run.metadata || {})]
+      .join(" ")
+      .toLowerCase()
+      .includes(needle),
+  );
+}
+
+function runRow(run) {
+  return `<a class="run-row" href="#/runs/${encodeURIComponent(run.run_id)}">
+    <span class="run-id"><span class="dot-status ${run.error_rate > 0 ? "partial" : "pass"}"></span><span class="run-id-text">${esc(run.run_id)}</span></span>
+    <span class="col-suite suite">${esc(run.suite_name)}</span>
+    <span class="col-agent agent" title="${esc(run.agent)}">${esc(run.agent)}</span>
+    <span class="meter"><progress class="meter-track ${meterTone(run.pass_rate)}" max="100" value="${(run.pass_rate * 100).toFixed(1)}"></progress><span class="meter-value">${fmtPct(run.pass_rate)}</span></span>
+    <span class="col-score num">${fmtScore(run.mean_score)}</span>
+    <span class="col-trials num">${run.trials}</span>
+    <span class="col-when when">${relTime(run.started_at)}</span>
+  </a>`;
+}
+
+function runsTableHtml(runs) {
+  return `<div class="run-table">
+    <div class="run-row head" aria-hidden="true">
+      <span>Run</span><span class="col-suite">Suite</span><span class="col-agent">Agent</span>
+      <span>Pass rate</span><span class="col-score">Score</span><span class="col-trials">Trials</span><span class="col-when">When</span>
+    </div>
+    ${
+      runs.length
+        ? runs.map(runRow).join("")
+        : `<div class="no-match">No runs match <span class="mono">${esc(state.filter)}</span>.</div>`
+    }
+  </div>`;
+}
+
+function runsView() {
+  if (state.error) return errorBanner(state.error);
+  if (!state.runs) return skeletonView();
+  if (state.runs.length === 0) return emptyView();
+  const suites = new Set(state.runs.map((run) => run.suite_name)).size;
+  const latest = state.runs[0] ? state.runs[0].started_at : "";
+  return `
+  <div class="page-head">
+    <div>
+      <h1>Runs</h1>
+      <p class="sub">${state.runs.length} run${state.runs.length === 1 ? "" : "s"} · ${suites} suite${suites === 1 ? "" : "s"}${latest ? ` · latest ${relTime(latest)}` : ""}</p>
+    </div>
+    <div class="page-actions">
+      <div class="search">
+        <input id="run-search" type="search" placeholder="Filter runs" value="${esc(state.filter)}" aria-label="Filter runs" autocomplete="off" />
+      </div>
+      <button class="btn" type="button" data-action="refresh">${ICONS.refresh}<span>Refresh</span></button>
+    </div>
+  </div>
+  ${runsTableHtml(filteredRuns())}`;
+}
+
+// -- run detail -------------------------------------------------------- #
+
+function metric(label, value, sub = "") {
+  return `<div class="metric"><div class="label">${esc(label)}</div><div class="value">${value}</div>${
+    sub ? `<div class="sub">${sub}</div>` : ""
+  }</div>`;
+}
+
+function taskRow(task) {
+  const selected = state.task && state.task.task_id === task.task_id;
+  return `<li class="task-item">
+    <a class="${selected ? "selected" : ""}" href="#/runs/${encodeURIComponent(state.run.run_id)}/${encodeURIComponent(task.task_id)}">
+      <span class="dot-status ${toneFor(task.pass_rate)}"></span>
+      <span class="task-name" title="${esc(task.task_id)}">${esc(task.task_id)}</span>
+      <span class="task-tries">${task.passes}/${task.trials}</span>
+      <span class="task-score">${fmtScore(task.mean_score)}</span>
+    </a>
+  </li>`;
+}
+
+function runView() {
+  if (state.error) return errorBanner(state.error);
+  const run = state.run;
+  if (!run) return skeletonView();
+  const view = parseHash();
+  const summary = run.summary || {};
+  const passCi = summary.pass_rate_ci || [0, 0];
+  const scoreCi = summary.mean_score_ci || [0, 0];
+  return `
+  <div class="detail-head">
+    <div class="detail-title">
+      <h1>${esc(run.suite_name)}</h1>
+      <span class="tag">${esc(run.agent)}</span>
+      ${run.metadata && run.metadata.model ? `<span class="tag">${esc(run.metadata.model)}</span>` : ""}
+    </div>
+    <div class="meta-line">
+      <span>${esc(run.run_id)}</span>
+      <span>${esc(fmtDate(run.started_at))}</span>
+      <span>${Number(run.duration_s || 0).toFixed(1)}s</span>
+      <span>${run.trials} trials</span>
+    </div>
+  </div>
+  <div class="metric-grid">
+    ${metric("Pass rate", fmtPct(summary.pass_rate), `95% CI ${fmtPct(passCi[0])} - ${fmtPct(passCi[1])}`)}
+    ${metric("pass@k", fmtPct(summary.pass_at_k), "at least one trial")}
+    ${metric("pass^k", fmtPct(summary.pass_hat_k), "all trials")}
+    ${metric("Mean score", fmtScore(summary.mean_score), `95% CI ${fmtScore(scoreCi[0])} - ${fmtScore(scoreCi[1])}`)}
+    ${metric("Errors", fmtPct(summary.error_rate))}
+    ${metric("Latency p95", `${Number(summary.latency_p95_s || 0).toFixed(2)}s`, `p50 ${Number(summary.latency_p50_s || 0).toFixed(2)}s`)}
+    ${metric("Tokens", compact(summary.total_tokens), `${summary.total_tool_calls || 0} tool calls`)}
+  </div>
+  <div class="run-body">
+    <section class="pane task-pane">
+      <div class="pane-head"><span>Tasks</span><span>${state.tasks.length}</span></div>
+      <ul class="task-list">${state.tasks.map(taskRow).join("")}</ul>
+    </section>
+    <aside class="trace-pane${view.name === "task" ? " active" : ""}">${traceView()}</aside>
+  </div>`;
+}
+
+// -- trace inspector --------------------------------------------------- #
+
+function traceView() {
+  const view = parseHash();
+  if (view.name !== "task") {
+    return `<div class="trace trace-idle"><div class="trace-idle-inner">
+      <span class="idle-mark">⌁</span>
+      <p>Select a task to inspect its trajectory, tool calls and grades.</p>
+    </div></div>`;
+  }
+  const task = state.task;
+  if (!task || task.task_id !== view.taskId) {
+    return `<div class="trace"><div class="trace-scroll">${skeletonLines(4)}</div></div>`;
+  }
+  const aggregate = task.aggregate;
+  return `<div class="trace">
+    <div class="trace-head">
+      <span class="task-name">${esc(task.task_id)}</span>
+      <a class="close" href="#/runs/${encodeURIComponent(state.run.run_id)}" aria-label="Close trace">✕</a>
+    </div>
+    <div class="agg-row">
+      <span><b>${aggregate.passes}/${aggregate.trials}</b> passed</span>
+      <span>score <b>${fmtScore(aggregate.mean_score)}</b></span>
+      <span>spread <b>±${Number(aggregate.std_score || 0).toFixed(2)}</b></span>
+    </div>
+    <div class="trace-scroll">${task.attempts.map(attemptView).join("")}</div>
+  </div>`;
+}
+
+function gradeView(grade) {
+  return `<div class="grade ${grade.passed ? "pass-g" : "fail-g"}">
+    <span class="g-name">${esc(grade.grader)}</span>
+    <span class="g-score ${grade.passed ? "ok-text" : "bad-text"}">${Number(grade.score).toFixed(2)}</span>
+    ${grade.rationale ? `<p class="g-why">${esc(grade.rationale)}</p>` : ""}
+  </div>`;
+}
+
+function stepView(step, index) {
+  const calls = (step.tool_calls || [])
+    .map(
+      (call) => `<div class="tool-block">
+        <div class="tool-name"><span>${esc(call.name)}</span><span class="tool-id">${esc(call.id || "")}</span></div>
+        <pre>${esc(JSON.stringify(call.arguments || {}, null, 2))}</pre>
+      </div>`,
+    )
+    .join("");
+  return `<li class="step ${esc(step.role)}">
+    <div class="step-head"><span>${esc(step.role)}</span><span>${String(index + 1).padStart(2, "0")}</span></div>
+    ${step.content ? `<pre class="step-content">${esc(step.content)}</pre>` : ""}
+    ${calls}
+  </li>`;
+}
+
+function attemptView(attempt, index) {
+  const trajectory = attempt.trajectory || {};
+  const steps = trajectory.steps || [];
+  return `<details class="attempt"${index === 0 ? " open" : ""}>
+    <summary>
+      <span class="dot-status ${attempt.passed ? "pass" : "fail"}"></span>
+      <span>trial ${Number(attempt.trial) + 1}</span>
+      <span class="attempt-score">${attempt.passed ? "passed" : "failed"} · ${fmtScore(attempt.score)}</span>
+      ${attempt.error ? `<span class="bad-text">error</span>` : ""}
+    </summary>
+    <div class="attempt-body">
+      ${attempt.error ? `<div class="error-box">${esc(attempt.error)}</div>` : ""}
+      ${(attempt.grades || []).map(gradeView).join("")}
+      ${
+        steps.length
+          ? `<ol class="timeline">${steps.map(stepView).join("")}</ol>`
+          : `<p class="muted-note">No steps recorded.</p>`
+      }
+      ${
+        trajectory.final_answer
+          ? `<div class="final-answer"><div class="label">Final answer</div><pre>${esc(trajectory.final_answer)}</pre></div>`
+          : ""
+      }
+    </div>
+  </details>`;
+}
+
+// -- compare ----------------------------------------------------------- #
+
+function selectField(id, label, runs, selected) {
+  return `<div class="select-field">
+    <label for="${id}">${esc(label)}</label>
+    <select id="${id}" data-compare-control>
+      ${runs
+        .map(
+          (run) =>
+            `<option value="${esc(run.run_id)}"${run.run_id === selected ? " selected" : ""}>${esc(run.suite_name)} · ${esc(run.run_id)}</option>`,
+        )
+        .join("")}
+    </select>
+  </div>`;
+}
+
+function deltaRow(task) {
+  const passDeltaClass =
+    (task.pass_delta ?? 0) < 0 ? "bad-text" : (task.pass_delta ?? 0) > 0 ? "ok-text" : "";
+  const scoreDeltaClass =
+    (task.score_delta ?? 0) < 0 ? "bad-text" : (task.score_delta ?? 0) > 0 ? "ok-text" : "";
+  return `<div class="delta-row">
+    <span class="delta-task">${esc(task.task_id)}</span>
+    <span class="num col-base">${fmtPct(task.baseline_pass_rate)}</span>
+    <span class="num col-cand">${fmtPct(task.candidate_pass_rate)}</span>
+    <span class="num ${passDeltaClass} col-pd">${signedPct(task.pass_delta)}</span>
+    <span class="num ${scoreDeltaClass} col-sd">${signed(task.score_delta)}</span>
+    <span class="status ${esc(task.status)}">${esc(task.status)}</span>
+  </div>`;
+}
+
+function compareView() {
+  if (state.error) return errorBanner(state.error);
+  if (!state.runs) return skeletonView();
+  if (state.runs.length === 0) {
+    return emptyView("Nothing to compare yet", "Run an eval twice, then diff the two artifacts here.");
+  }
+  const { baseline, candidate, threshold } = state.compareParams;
+  const comparison = state.compare;
+  const summary = comparison ? comparison.summary : null;
+  return `
+  <div class="page-head">
+    <div>
+      <h1>Compare</h1>
+      <p class="sub">Diff two runs task by task. Regressions are the ones that matter.</p>
+    </div>
+  </div>
+  <div class="compare-controls">
+    ${selectField("compare-baseline", "Baseline", state.runs, baseline)}
+    <span class="compare-arrow" aria-hidden="true">${ICONS.arrow}</span>
+    ${selectField("compare-candidate", "Candidate", state.runs, candidate)}
+    <div class="select-field threshold-field">
+      <label for="compare-threshold">Threshold</label>
+      <input id="compare-threshold" data-compare-control type="number" min="0" max="1" step="0.01" value="${esc(threshold)}" />
+    </div>
+  </div>
+  ${
+    summary
+      ? `<div class="metric-grid">
+          ${metric("Pass rate", signedPct(summary.pass_rate_delta), `${fmtPct(summary.baseline_pass_rate)} → ${fmtPct(summary.candidate_pass_rate)}`)}
+          ${metric("Mean score", signed(summary.mean_score_delta), `${fmtScore(summary.baseline_mean_score)} → ${fmtScore(summary.candidate_mean_score)}`)}
+          ${metric("Errors", signedPct(summary.candidate_error_rate - summary.baseline_error_rate), `${fmtPct(summary.baseline_error_rate)} → ${fmtPct(summary.candidate_error_rate)}`)}
+          ${metric("Latency p95", `${signed(summary.candidate_latency_p95_s - summary.baseline_latency_p95_s, 2)}s`, `${Number(summary.baseline_latency_p95_s).toFixed(2)}s → ${Number(summary.candidate_latency_p95_s).toFixed(2)}s`)}
+          ${metric("Tokens", signed(summary.candidate_total_tokens - summary.baseline_total_tokens, 0), `${compact(summary.baseline_total_tokens)} → ${compact(summary.candidate_total_tokens)}`)}
+        </div>
+        <div class="compare-counts">
+          <span class="count-pill regressed">${summary.regressions} regressed</span>
+          <span class="count-pill improved">${summary.improvements} improved</span>
+          <span class="count-pill unchanged">${summary.unchanged} unchanged</span>
+          <span class="count-pill added">${summary.added} added</span>
+          <span class="count-pill removed">${summary.removed} removed</span>
+        </div>
+        <div class="delta-table">
+          <div class="delta-row head" aria-hidden="true">
+            <span>Task</span><span class="num col-base">Base</span><span class="num col-cand">Cand</span>
+            <span class="num col-pd">Δ pass</span><span class="num col-sd">Δ score</span><span>Status</span>
+          </div>
+          ${comparison.tasks.map(deltaRow).join("") || `<div class="no-match">No tasks in either run.</div>`}
+        </div>`
+      : skeletonLines(5)
+  }`;
+}
+
+// -- shared states ----------------------------------------------------- #
+
+function errorBanner(message) {
+  return `<div class="banner bad"><span>${esc(message)}</span><button class="btn btn-small" type="button" data-action="retry">Retry</button></div>`;
+}
+
+function emptyView(
+  title = "No runs yet",
+  body = "Run an eval and its artifact shows up here automatically.",
+) {
+  return `<div class="empty">
+    <div class="empty-mark" aria-hidden="true">⌁</div>
+    <h2>${esc(title)}</h2>
+    <p>${esc(body)}</p>
+    <pre class="cmd"><b>tracegrade init</b>
+<b>tracegrade run</b> tasks.jsonl --agent agent:my_agent</pre>
+  </div>`;
+}
+
+function skeletonLines(count = 4) {
+  return Array.from({ length: count }, () => `<div class="skeleton-row"></div>`).join("");
+}
+
+function skeletonView() {
+  return `<div class="page-head"><div><h1>Loading</h1><p class="sub">reading run artifacts…</p></div></div>${skeletonLines(6)}`;
+}
+
+// ---------------------------------------------------------------- render
+
+function render() {
+  const app = document.getElementById("app");
+  if (state.authRequired) {
+    app.innerHTML = loginView();
+    return;
+  }
+  app.innerHTML = shellView();
+}
+
+function toast(message, bad = false) {
+  document.querySelectorAll(".toast").forEach((node) => node.remove());
+  const node = document.createElement("div");
+  node.className = `toast${bad ? " bad" : ""}`;
+  node.textContent = message;
+  document.body.appendChild(node);
+  window.setTimeout(() => node.remove(), 2200);
+}
+
+// ---------------------------------------------------------------- events
+
+document.addEventListener("click", async (event) => {
+  const trigger = event.target.closest("[data-action]");
+  if (!trigger) return;
+  const action = trigger.dataset.action;
+  if (action === "refresh") {
+    state.runs = null;
+    state.run = null;
+    state.task = null;
+    state.compare = null;
+    await route();
+  }
+  if (action === "retry") {
+    await route();
+  }
+  if (action === "logout") {
+    try {
+      await api("/api/logout", { method: "POST" });
+    } catch {
+      /* already logged out */
+    }
+    state.runs = null;
+    state.run = null;
+    state.tasks = [];
+    state.task = null;
+    state.compare = null;
+    state.authRequired = true;
+    render();
+  }
+});
+
+document.addEventListener("submit", async (event) => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement) || form.dataset.form !== "login") return;
+  event.preventDefault();
+  const password = new FormData(form).get("password") || "";
+  state.loginError = "";
+  try {
+    await api("/api/login", { method: "POST", body: { password } });
+    state.authRequired = false;
+    state.runs = null;
+    await route();
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) {
+      state.loginError = error.message || "Could not sign in";
+    } else {
+      state.loginError = "Wrong password. Try again.";
+    }
+    render();
+  }
+});
+
+document.addEventListener("input", (event) => {
+  if (event.target.id !== "run-search") return;
+  state.filter = event.target.value;
+  const table = document.querySelector(".run-table");
+  if (table) table.outerHTML = runsTableHtml(filteredRuns());
+});
+
+document.addEventListener("change", (event) => {
+  if (!event.target.matches("[data-compare-control]")) return;
+  const baseline = document.getElementById("compare-baseline").value;
+  const candidate = document.getElementById("compare-candidate").value;
+  const threshold = document.getElementById("compare-threshold").value || "0";
+  const query = new URLSearchParams({ baseline, candidate, threshold });
+  const next = `#/compare?${query.toString()}`;
+  if (window.location.hash === next) {
+    route();
+  } else {
+    window.location.hash = next;
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    const view = parseHash();
+    if (view.name === "task") {
+      window.location.hash = `#/runs/${encodeURIComponent(view.runId)}`;
+    }
+  }
+  if (event.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+    const search = document.getElementById("run-search");
+    if (search) {
+      event.preventDefault();
+      search.focus();
+    }
+  }
+});
+
+window.addEventListener("hashchange", () => {
+  route();
+});
+
+// ---------------------------------------------------------------- boot
+
+render();
+refreshRuns()
+  .then(() => route())
+  .catch(() => render());

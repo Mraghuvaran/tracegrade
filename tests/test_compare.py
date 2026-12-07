@@ -73,3 +73,23 @@ def test_compare_validation_and_serialization():
     assert data["summary"]["regressions"] == 1
     assert data["tasks"][0]["status"] == "regressed"
     assert data["tasks"][0]["score_delta"] == pytest.approx(-1.0)
+
+
+def test_compare_paired_significance():
+    baseline = make_run("base", {"a": [True], "b": [True], "c": [True]})
+    candidate = make_run("cand", {"a": [False], "b": [False], "c": [False]})
+    comparison = compare_runs(baseline, candidate)
+    assert comparison.paired_tasks == 3
+    assert comparison.score_delta_ci is not None
+    assert comparison.score_delta_ci[1] < 0
+    assert comparison.p_value < 0.05
+    assert comparison.significant
+    assert comparison.to_dict()["summary"]["significant"] is True
+
+
+def test_compare_same_run_is_not_significant():
+    run = make_run("same", {"a": [True], "b": [False]})
+    comparison = compare_runs(run, run)
+    assert comparison.p_value == 1.0
+    assert not comparison.significant
+    assert comparison.paired_tasks == 2

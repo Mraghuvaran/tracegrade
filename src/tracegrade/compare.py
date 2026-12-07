@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from . import stats
 from .models import RunResult
 
 REGRESSED = "regressed"
@@ -77,6 +78,11 @@ class Comparison:
     candidate_latency_p95: float = 0.0
     baseline_total_tokens: int = 0
     candidate_total_tokens: int = 0
+    paired_tasks: int = 0
+    score_delta_ci: tuple[float, float] | None = None
+    p_value: float = 1.0
+    significant: bool = False
+    mde: float = 0.0
 
     def by_status(self, status: str) -> list[TaskDelta]:
         return [delta for delta in self.deltas if delta.status == status]
@@ -132,6 +138,11 @@ class Comparison:
                 "candidate_latency_p95_s": self.candidate_latency_p95,
                 "baseline_total_tokens": self.baseline_total_tokens,
                 "candidate_total_tokens": self.candidate_total_tokens,
+                "paired_tasks": self.paired_tasks,
+                "score_delta_ci": list(self.score_delta_ci) if self.score_delta_ci else None,
+                "p_value": self.p_value,
+                "significant": self.significant,
+                "mde": self.mde,
             },
             "tasks": [delta.to_dict() for delta in self.deltas],
         }
@@ -203,6 +214,14 @@ def compare_runs(
             )
         )
 
+    paired = [
+        candidate_tasks[task_id].mean_score - baseline_tasks[task_id].mean_score
+        for task_id in order
+        if task_id in baseline_tasks and task_id in candidate_tasks
+    ]
+    score_delta_ci = stats.bootstrap_ci(paired) if paired else None
+    p_value = stats.bootstrap_p_value(paired) if paired else 1.0
+
     return Comparison(
         baseline_run_id=baseline.run_id,
         candidate_run_id=candidate.run_id,
@@ -218,4 +237,9 @@ def compare_runs(
         candidate_latency_p95=candidate.latency_p95,
         baseline_total_tokens=baseline.total_tokens,
         candidate_total_tokens=candidate.total_tokens,
+        paired_tasks=len(paired),
+        score_delta_ci=score_delta_ci,
+        p_value=p_value,
+        significant=p_value < 0.05 and len(paired) > 1,
+        mde=stats.minimum_detectable_effect(paired) if paired else 0.0,
     )

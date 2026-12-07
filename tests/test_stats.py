@@ -61,3 +61,22 @@ def test_summarize():
     assert summary["n"] == 3
     assert summary["mean"] == 2
     assert "ci_low" in summary and "ci_high" in summary
+
+
+def test_bootstrap_p_value():
+    assert stats.bootstrap_p_value([]) == 1.0
+    assert stats.bootstrap_p_value([0, 0, 0]) == 1.0
+    assert stats.bootstrap_p_value([1.0] * 8) < 0.05
+    assert stats.bootstrap_p_value([0.2, -0.1, 0.15, -0.12]) > 0.05
+
+
+def test_minimum_detectable_effect_and_required_trials():
+    values = [0.0, 1.0] * 10
+    mde = stats.minimum_detectable_effect(values)
+    assert mde > 0
+    # The inversion is approximate and rounds up: it lands on the sample size, ±1.
+    assert 19 <= stats.required_trials(mde, values) <= 21
+    assert stats.minimum_detectable_effect([1]) == 0.0
+    assert stats.required_trials(1.0, [1]) == 1
+    with pytest.raises(ValueError):
+        stats.required_trials(0, values)

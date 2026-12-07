@@ -3,6 +3,7 @@ import sys
 
 from typer.testing import CliRunner
 
+from tracegrade import __version__
 from tracegrade.cli import app
 
 runner = CliRunner()
@@ -15,7 +16,7 @@ def invoke(args, **kwargs):
 def test_version():
     result = invoke(["version"])
     assert result.exit_code == 0
-    assert "tracegrade 0.1.0" in result.output
+    assert f"tracegrade {__version__}" in result.output
 
 
 def test_list_graders():
@@ -60,6 +61,7 @@ def test_init_and_run_end_to_end(tmp_path, monkeypatch):
     assert data["summary"]["pass_rate"] == 1.0
     assert data["metadata"] == {"model": "toy"}
     assert data["summary"]["trials"] == 6
+    assert "tasks_sha256" in data["config"]["environment"]
 
     candidate = tmp_path / "candidate.json"
     data["results"][0]["grades"][0]["passed"] = False
@@ -92,6 +94,25 @@ def test_init_and_run_end_to_end(tmp_path, monkeypatch):
     assert "<!doctype html>" in html
     assert "capital-france" in html
     assert "# Tracegrade run" in report_md.read_text(encoding="utf-8")
+
+    diag_json = tmp_path / "diag.json"
+    diag_md = tmp_path / "diag.md"
+    diag = invoke(
+        [
+            "diagnose",
+            str(run_file),
+            "--json",
+            str(diag_json),
+            "--markdown",
+            str(diag_md),
+            "--quiet",
+        ]
+    )
+    assert diag.exit_code == 0, diag.output
+    diag_data = json.loads(diag_json.read_text(encoding="utf-8"))
+    assert diag_data["trials"] == 6
+    assert diag_data["tool_calls"] == 2
+    assert "Tool error rate" in diag_md.read_text(encoding="utf-8")
 
 
 def test_run_rejects_bad_agent(tmp_path, monkeypatch):

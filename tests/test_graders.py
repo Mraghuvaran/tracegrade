@@ -318,6 +318,49 @@ def test_llm_judge_requires_callable():
         LLMJudgeGrader("not callable", rubric="r")  # type: ignore[arg-type]
 
 
+def test_llm_judge_self_consistency():
+    outputs = iter(['{"score": 1.0}', '{"score": 0.5}', '{"score": 0.5}'])
+    grader = LLMJudgeGrader(lambda prompt: next(outputs), rubric="r", samples=3, pass_threshold=0.6)
+    result = grader.grade(make_task(), make_trajectory("x"))
+    assert result.score == pytest.approx(2 / 3)
+    assert result.details["sample_scores"] == [1.0, 0.5, 0.5]
+    assert 0 < result.details["agreement"] < 1
+    assert result.passed
+
+
+def test_llm_judge_aggregates_and_validation():
+    outputs = iter([0.2, 0.9, 0.4])
+    median = LLMJudgeGrader(
+        lambda prompt: str(next(outputs)), rubric="r", samples=3, aggregate="median"
+    ).grade(make_task(), make_trajectory("x"))
+    assert median.score == pytest.approx(0.4)
+
+    outputs = iter([0.2, 0.9, 0.4])
+    minimum = LLMJudgeGrader(
+        lambda prompt: str(next(outputs)), rubric="r", samples=3, aggregate="min"
+    ).grade(make_task(), make_trajectory("x"))
+    assert minimum.score == pytest.approx(0.2)
+
+    with pytest.raises(ValueError):
+        LLMJudgeGrader(lambda prompt: "1", rubric="r", samples=0)
+    with pytest.raises(ValueError):
+        LLMJudgeGrader(lambda prompt: "1", rubric="r", aggregate="max")
+
+
+def test_llm_judge_include_expected_toggle():
+    seen = {}
+
+    def judge(prompt: str) -> str:
+        seen["prompt"] = prompt
+        return '{"score": 1}'
+
+    task = make_task(answer="Paris")
+    LLMJudgeGrader(judge, rubric="r", include_expected=False).grade(task, make_trajectory("Paris"))
+    assert "Expected signals" not in seen["prompt"]
+    LLMJudgeGrader(judge, rubric="r").grade(task, make_trajectory("Paris"))
+    assert "Expected signals" in seen["prompt"]
+
+
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [

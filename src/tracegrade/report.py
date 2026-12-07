@@ -15,6 +15,7 @@ from rich.markup import escape
 from rich.table import Table
 
 from .compare import ADDED, IMPROVED, REGRESSED, REMOVED, UNCHANGED, Comparison
+from .diagnostics import RunDiagnostics
 from .models import RunResult
 
 STATUS_STYLE = {
@@ -151,6 +152,15 @@ def print_comparison(comparison: Comparison, console: Console | None = None) -> 
     )
     console.print(summary)
 
+    if comparison.score_delta_ci is not None:
+        low, high = comparison.score_delta_ci
+        verdict = "significant" if comparison.significant else "not significant"
+        console.print(
+            f"Paired score delta [bold]{_signed(comparison.mean_score_delta)}[/bold] "
+            f"[dim]95% CI {_signed(low)} to {_signed(high)} - p={comparison.p_value:.3f} "
+            f"({verdict}) - MDE {comparison.mde:.2f} over {comparison.paired_tasks} tasks[/dim]"
+        )
+
     counts = (
         f"[bold red]{len(comparison.regressions)} regressed[/bold red] | "
         f"[bold green]{len(comparison.improvements)} improved[/bold green] | "
@@ -269,6 +279,17 @@ def comparison_to_markdown(comparison: Comparison) -> str:
             f"**{len(comparison.improvements)} improved**, "
             f"{len(comparison.unchanged)} unchanged, "
             f"{len(comparison.added)} added, {len(comparison.removed)} removed."
+        ),
+        *(
+            [
+                f"Paired score delta **{_signed(comparison.mean_score_delta)}** "
+                f"(95% CI {_signed(comparison.score_delta_ci[0])} to "
+                f"{_signed(comparison.score_delta_ci[1])}, p={comparison.p_value:.3f}, "
+                f"{'significant' if comparison.significant else 'not significant'}, "
+                f"MDE {comparison.mde:.2f} over {comparison.paired_tasks} tasks)."
+            ]
+            if comparison.score_delta_ci
+            else []
         ),
         "",
         "| Task | Status | Baseline pass | Candidate pass | Δ score |",
@@ -429,6 +450,103 @@ def run_to_html(run: RunResult) -> str:
         config_rows=config_rows or "<tr><td>No configuration recorded.</td></tr>",
         run_id=html.escape(run.run_id),
     )
+
+
+# --------------------------------------------------------------------------- #
+# Diagnostics
+# --------------------------------------------------------------------------- #
+
+
+def print_diagnostics(diagnostics: RunDiagnostics, console: Console | None = None) -> None:
+    """Print an efficiency/consistency profile for a run."""
+    console = _console(console)
+    table = Table(
+        title=f"tracegrade diagnose - {diagnostics.run_id}",
+        title_justify="left",
+    )
+    table.add_column("Metric", style="bold")
+    table.add_column("Value")
+    consistency = (
+        "n/a (single trial)"
+        if diagnostics.consistency is None
+        else f"{diagnostics.consistency:.3f}"
+    )
+    rows = [
+        ("Tasks / trials", f"{diagnostics.tasks} / {diagnostics.trials}"),
+        ("Passed trials", f"{diagnostics.passes}/{diagnostics.trials}"),
+        ("Tool calls", f"{diagnostics.tool_calls}"),
+        ("Tool error rate", _pct(diagnostics.tool_error_rate)),
+        ("Redundant call rate", _pct(diagnostics.redundant_call_rate)),
+        ("Mean steps", f"{diagnostics.mean_steps:.1f} ± {diagnostics.step_spread:.1f}"),
+        ("Tokens", f"{diagnostics.total_tokens:,}"),
+        ("Tokens / passed trial", f"{diagnostics.tokens_per_passed_trial:,.0f}"),
+        ("Consistency", consistency),
+        ("Min detectable effect", f"±{diagnostics.mde:.3f}"),
+    ]
+    for label, value in rows:
+        table.add_row(label, value)
+    console.print(table)
+
+    noisy = [
+        task
+        for task in diagnostics.per_task
+        if task["tool_errors"] or task["repeated_calls"]
+    ]
+    if noisy:
+        detail = Table(title="Tool hygiene by task", title_justify="left")
+        detail.add_column("Task")
+        detail.add_column("Calls", justify="right")
+        detail.add_column("Errors", justify="right")
+        detail.add_column("Repeated", justify="right")
+        for task in noisy:
+            detail.add_row(
+                escape(task["task_id"]),
+                str(task["tool_calls"]),
+                str(task["tool_errors"]),
+                str(task["repeated_calls"]),
+            )
+        console.print(detail)
+
+
+def diagnostics_to_markdown(run: RunResult, diagnostics: RunDiagnostics) -> str:
+    """Render a diagnostics profile as GitHub-flavored Markdown."""
+    consistency = (
+        "n/a (single trial)"
+        if diagnostics.consistency is None
+        else f"{diagnostics.consistency:.3f}"
+    )
+    lines = [
+        f"# Tracegrade diagnostics `{diagnostics.run_id}`",
+        "",
+        f"**Suite:** {run.suite_name}  ",
+        f"**Agent:** `{run.agent}`",
+        "",
+        "| Metric | Value |",
+        "| --- | --- |",
+        f"| Tasks / trials | {diagnostics.tasks} / {diagnostics.trials} |",
+        f"| Passed trials | {diagnostics.passes}/{diagnostics.trials} |",
+        f"| Tool calls | {diagnostics.tool_calls} |",
+        f"| Tool error rate | {_pct(diagnostics.tool_error_rate)} |",
+        f"| Redundant call rate | {_pct(diagnostics.redundant_call_rate)} |",
+        f"| Mean steps | {diagnostics.mean_steps:.1f} ± {diagnostics.step_spread:.1f} |",
+        f"| Tokens | {diagnostics.total_tokens:,} |",
+        f"| Tokens / passed trial | {diagnostics.tokens_per_passed_trial:,.0f} |",
+        f"| Consistency | {consistency} |",
+        f"| Min detectable effect | ±{diagnostics.mde:.3f} |",
+        "",
+        "## Tasks",
+        "",
+        "| Task | Trials | Pass rate | Mean score | Std | Tool errors | Repeated | Tokens |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for task in diagnostics.per_task:
+        lines.append(
+            f"| `{task['task_id']}` | {task['trials']} | {_pct(task['pass_rate'])} | "
+            f"{task['mean_score']:.2f} | {task['std_score']:.2f} | {task['tool_errors']} | "
+            f"{task['repeated_calls']} | {task['tokens']:,} |"
+        )
+    lines.append("")
+    return "\n".join(lines)
 
 
 # --------------------------------------------------------------------------- #

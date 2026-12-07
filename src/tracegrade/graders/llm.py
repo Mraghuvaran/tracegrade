@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import statistics
 from collections.abc import Callable
 from typing import Any
 
@@ -75,15 +76,25 @@ class LLMJudgeGrader:
         pass_threshold: float = 0.7,
         max_steps: int = 8,
         max_chars: int = 6000,
+        samples: int = 1,
+        aggregate: str = "mean",
+        include_expected: bool = True,
         name: str | None = None,
     ):
         if not callable(judge):
             raise TypeError("judge must be a callable that takes a prompt string and returns text")
+        if samples < 1:
+            raise ValueError("samples must be >= 1")
+        if aggregate not in {"mean", "median", "min"}:
+            raise ValueError("aggregate must be one of: mean, median, min")
         self.judge = judge
         self.rubric = rubric
         self.pass_threshold = pass_threshold
         self.max_steps = max_steps
         self.max_chars = max_chars
+        self.samples = samples
+        self.aggregate = aggregate
+        self.include_expected = include_expected
         self.name = name or "llm_judge"
 
     def build_prompt(self, task: Task, trajectory: Trajectory) -> str:
@@ -92,7 +103,7 @@ class LLMJudgeGrader:
             f"## Rubric\n{self.rubric}",
             f"## Task\n{task.prompt}",
         ]
-        if task.expected:
+        if task.expected and self.include_expected:
             sections.append(
                 "## Expected signals\n" + json.dumps(task.expected, indent=2, default=str)
             )
@@ -108,23 +119,52 @@ class LLMJudgeGrader:
 
     def grade(self, task: Task, trajectory: Trajectory) -> GradeResult:
         prompt = self.build_prompt(task, trajectory)
-        try:
-            raw = self.judge(prompt)
-        except Exception as exc:  # noqa: BLE001 - judged output must never crash a run
+        scores: list[float] = []
+        reasons: list[str] = []
+        raw_outputs: list[str] = []
+        errors: list[str] = []
+        for _ in range(self.samples):
+            try:
+                raw = self.judge(prompt)
+            except Exception as exc:  # noqa: BLE001 - judged output must never crash a run
+                errors.append(f"{type(exc).__name__}: {exc}")
+                continue
+            score, reason = parse_judge_output(str(raw))
+            scores.append(score)
+            reasons.append(reason)
+            raw_outputs.append(str(raw))
+
+        if not scores:
             return GradeResult(
                 self.name,
                 0.0,
                 False,
-                f"judge error: {type(exc).__name__}: {exc}",
+                f"judge error: {errors[0] if errors else 'no output'}",
             )
-        score, reason = parse_judge_output(str(raw))
+
+        if self.aggregate == "median":
+            score = statistics.median(scores)
+        elif self.aggregate == "min":
+            score = min(scores)
+        else:
+            score = statistics.fmean(scores)
+        agreement = 1.0
+        if len(scores) > 1:
+            agreement = max(0.0, 1.0 - statistics.pstdev(scores))
         passed = score >= self.pass_threshold
+        reason = next((r for r in reasons if r), f"judge score {score:.2f}")
         return GradeResult(
             self.name,
             score,
             passed,
-            reason or f"judge score {score:.2f}",
-            {"threshold": self.pass_threshold, "raw": clip(raw, 1000)},
+            reason,
+            {
+                "threshold": self.pass_threshold,
+                "sample_scores": scores,
+                "agreement": agreement,
+                "aggregate": self.aggregate,
+                "raw": clip(raw_outputs[0] if raw_outputs else "", 1000),
+            },
         )
 
 
