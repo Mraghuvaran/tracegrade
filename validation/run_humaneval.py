@@ -3,7 +3,8 @@
 The study runs a real model through Tracegrade's normal execution path:
 
 - tasks come from the public HumanEval release (deterministic subset);
-- the agent is an HTTP client for a local Ollama model (no paid API);
+- the agent is an HTTP client for a real model: local Ollama (default) or the
+  OpenCode Go OpenAI-compatible endpoint (`--provider go`);
 - each trial is graded by *running* the candidate program in a subprocess with
   a timeout and an import guard, via ``SubprocessGrader``;
 - the artifact, HTML report and VALIDATION.md are written next to this script.
@@ -21,11 +22,14 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import os
 import random
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
+import uuid
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -56,6 +60,9 @@ SYSTEM_PROMPT = (
 )
 
 STOP = ["\nclass ", "\ndef ", "\n#", "\nif __name__", "\nprint(", "\n```"]
+
+GO_CHAT_URL = "https://opencode.ai/inference/go/openai/v1/chat/completions"
+GO_USER_AGENT = "tracegrade-validation/1.0"
 
 
 def load_humaneval(data_dir: Path) -> list[dict[str, Any]]:
@@ -131,6 +138,99 @@ def make_agent(model: str, host: str, temperature: float, max_tokens: int):
     return agent
 
 
+def make_go_agent(
+    model: str,
+    api_key: str,
+    url: str = GO_CHAT_URL,
+    temperature: float = 0.2,
+    max_tokens: int = 384,
+    session_id: str | None = None,
+):
+    """A real agent: one OpenCode Go chat completion per task, no tools.
+
+    Go requires a stable ``x-opencode-session`` header and an identifying
+    user agent (https://opencode.ai/docs/console/go/#where-can-i-use-it).
+    Transient 429/5xx responses are retried with exponential backoff; a
+    permission error (model access disabled in the workspace console) fails
+    fast instead of burning the whole run.
+    """
+    session = session_id or str(uuid.uuid4())
+
+    def agent(task: Task) -> Trajectory:
+        payload = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": task.prompt},
+            ],
+            "stream": False,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+        last_error: Exception | None = None
+        for attempt in range(4):
+            request = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "Authorization": f"Bearer {api_key}",
+                    "User-Agent": GO_USER_AGENT,
+                    "x-opencode-session": session,
+                },
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=300) as response:
+                    data = json.load(response)
+                break
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", "replace")[:300]
+                if exc.code == 403 and "disabled" in detail.lower():
+                    raise RuntimeError(
+                        f"Go model access disabled for {model!r}: {detail} "
+                        "Enable it in the OpenCode console (see "
+                        "https://opencode.ai/docs/console/go/)."
+                    ) from exc
+                if exc.code in (429, 500, 502, 503, 504) and attempt < 3:
+                    last_error = exc
+                    time.sleep(min(30.0, 2.0 * (2**attempt)))
+                    continue
+                raise RuntimeError(
+                    f"Go request failed HTTP {exc.code}: {detail}"
+                ) from exc
+            except (urllib.error.URLError, TimeoutError) as exc:
+                if attempt < 3:
+                    last_error = exc
+                    time.sleep(min(30.0, 2.0 * (2**attempt)))
+                    continue
+                raise
+        else:  # pragma: no cover - loop always breaks or raises
+            raise RuntimeError(f"Go request failed: {last_error}")
+
+        message = (data.get("choices") or [{}])[0].get("message", {}).get("content") or ""
+        usage_data = data.get("usage") or {}
+        opencode_usage = usage_data.get("opencode") or {}
+        list_cost = usage_data.get("list_cost", opencode_usage.get("list_cost"))
+        return Trajectory(
+            final_answer=message,
+            usage={
+                "input_tokens": int(usage_data.get("prompt_tokens") or 0),
+                "output_tokens": int(usage_data.get("completion_tokens") or 0),
+            },
+            metadata={
+                "model": model,
+                "temperature": temperature,
+                "provider": "opencode-go",
+                "go_session": session,
+                "list_cost": list_cost,
+            },
+        )
+
+    return agent
+
+
 def pct(value: float | None) -> str:
     return "n/a" if value is None else f"{value * 100:.1f}%"
 
@@ -159,6 +259,7 @@ def build_validation_markdown(
     temperature: float,
     failures: Counter[str],
     artifacts: dict[str, Path],
+    provider_label: str = "local Ollama (CPU, quantized)",
 ) -> str:
     summary = run.summary()
     reliability = insights.get("reliability") or {}
@@ -176,7 +277,7 @@ def build_validation_markdown(
         "",
         f"- **Benchmark**: OpenAI HumanEval, {subset} of 164 problems, "
         f"deterministic subset (seed {seed})",
-        f"- **Model**: `{model}` served by local Ollama (CPU, quantized)",
+        f"- **Model**: `{model}` served by {provider_label}",
         f"- **Agent**: single chat completion, temperature {temperature}, "
         "no tools, no retries",
         f"- **Trials**: {trials} per task ({run.trial_count} graded programs)",
@@ -185,8 +286,13 @@ def build_validation_markdown(
         "- **Excluded**: `subprocess`, `socket`, `shutil`, `pathlib`, "
         "`ctypes`, `importlib`, `multiprocessing`, `signal` imports in generated code "
         "(`os` and `sys` are allowed so legitimate solutions are not rejected)",
-        "- **Contamination**: Qwen reports 10-gram decontamination of HumanEval "
-        "(arXiv:2409.12186), so a high score is not explained by verbatim leakage",
+        (
+            "- **Contamination**: Qwen reports 10-gram decontamination of HumanEval "
+            "(arXiv:2409.12186), so a high score is not explained by verbatim leakage"
+            if "qwen" in model.lower()
+            else "- **Contamination**: not assessed for this model; n-gram overlap "
+            "with HumanEval was not checked"
+        ),
         "",
         "## Results",
         "",
@@ -215,11 +321,22 @@ def build_validation_markdown(
         ]
     else:
         lines.append(f"- **ICC**: unavailable ({reliability.get('reason', 'no repeats')})")
+    go_list_cost = sum(
+        float(result.trajectory.metadata.get("list_cost") or 0.0)
+        for result in run.results
+    )
+    if provider_label.startswith("OpenCode Go"):
+        spend_line = (
+            f"- **API spend**: ${go_list_cost:.4f} list cost "
+            "(OpenCode Go allowance-metered; see usage metadata)"
+        )
+    else:
+        spend_line = "- **API spend**: $0.00 (local CPU inference; no hosted provider)"
     lines += [
         f"- **Tokens**: {total_tokens:,} across {run.trial_count} trials",
         f"- **Wall clock**: {elapsed_s / 60:.1f} min "
         f"({seconds_per_pass:.1f} s per passing trial)",
-        "- **API spend**: $0.00 (local CPU inference; no hosted provider)",
+        spend_line,
         "",
     ]
 
@@ -247,8 +364,13 @@ def build_validation_markdown(
             "**This is not a like-for-like reproduction.** Differences that can move "
             "the number in either direction:",
             "",
-            "1. **Quantization** - Ollama's default 4-bit weights are not the "
-            "full-precision checkpoint the baseline reports.",
+            (
+                "1. **Serving** - hosted Go endpoint weights and provider routing "
+                "may differ from the checkpoint behind published numbers."
+                if provider_label.startswith("OpenCode Go")
+                else "1. **Quantization** - Ollama's default 4-bit weights are not the "
+                "full-precision checkpoint the baseline reports."
+            ),
             "2. **Sampling** - trials use temperature "
             f"{temperature} ({trials} samples), not greedy decoding.",
             f"3. **Subset** - {subset} of 164 problems; the interval above reflects only "
@@ -304,6 +426,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="qwen2.5-coder:3b")
     parser.add_argument("--host", default="http://127.0.0.1:11434")
+    parser.add_argument(
+        "--provider",
+        choices=["ollama", "go"],
+        default="ollama",
+        help="Model backend: local Ollama, or the OpenCode Go endpoint "
+        "(uses OPENCODE_API_KEY; send x-opencode-session per docs).",
+    )
+    parser.add_argument("--go-url", default=GO_CHAT_URL)
     parser.add_argument("--limit", type=int, default=30)
     parser.add_argument("--trials", type=int, default=3)
     parser.add_argument("--concurrency", type=int, default=3)
@@ -315,7 +445,8 @@ def main() -> int:
         "--reported-pass1",
         type=float,
         default=0.841,
-        help="Published HumanEval pass@1 for the model (default: Qwen2.5-Coder-3B).",
+        help="Published HumanEval pass@1 for the model (default: Qwen2.5-Coder-3B; "
+        "use -1 when no verified published baseline exists).",
     )
     parser.add_argument(
         "--reported-source",
@@ -357,7 +488,25 @@ def main() -> int:
         timeout_s=max(30.0, args.timeout * 2),
         name="humaneval-exec",
     )
-    agent = make_agent(args.model, args.host, args.temperature, args.max_tokens)
+    if args.provider == "go":
+        api_key = os.environ.get("OPENCODE_API_KEY", "")
+        if not api_key:
+            parser.error("--provider go needs OPENCODE_API_KEY in the environment")
+        agent = make_go_agent(
+            args.model,
+            api_key,
+            url=args.go_url,
+            temperature=args.temperature,
+            max_tokens=args.max_tokens,
+        )
+        provider_label = "OpenCode Go endpoint (hosted API)"
+        provider_id = "opencode-go"
+        agent_name = f"go-chat:{args.model}"
+    else:
+        agent = make_agent(args.model, args.host, args.temperature, args.max_tokens)
+        provider_label = "local Ollama (CPU, quantized)"
+        provider_id = "ollama-local-cpu"
+        agent_name = f"ollama-chat:{args.model}"
 
     total = len(tasks) * args.trials
     done = 0
@@ -386,7 +535,7 @@ def main() -> int:
         agent,
         [grader],
         suite_name="humaneval",
-        agent_name=f"ollama-chat:{args.model}",
+        agent_name=agent_name,
         trials=args.trials,
         concurrency=args.concurrency,
         on_result=on_result,
@@ -398,7 +547,7 @@ def main() -> int:
             "temperature": args.temperature,
             "max_tokens": args.max_tokens,
             "concurrency": args.concurrency,
-            "provider": "ollama-local-cpu",
+            "provider": provider_id,
             "grader": "subprocess-execution",
             "denied_imports": "subprocess,socket,shutil,pathlib,ctypes,importlib,multiprocessing,signal",
         },
@@ -420,13 +569,14 @@ def main() -> int:
         score_clusters.setdefault(result.task_id, []).append(float(result.score))
     cluster_ci = cluster_bootstrap_ci(clusters)
     cluster_score_ci = cluster_bootstrap_ci(score_clusters)
+    baseline_value = None if args.reported_pass1 < 0 else args.reported_pass1
     validation_path = out_dir / "VALIDATION.md"
     validation_path.write_text(
         build_validation_markdown(
             run,
             insights,
             model=args.model,
-            baseline=args.reported_pass1,
+            baseline=baseline_value,
             baseline_source=args.reported_source,
             cluster_ci=cluster_ci,
             cluster_score_ci=cluster_score_ci,
@@ -441,6 +591,7 @@ def main() -> int:
                 "html": display_path(html_path),
                 "markdown": display_path(md_path),
             },
+            provider_label=provider_label,
         ),
         encoding="utf-8",
     )
@@ -455,17 +606,23 @@ def main() -> int:
             "pass_rate": summary["pass_rate"],
             "pass_rate_ci": summary["pass_rate_ci"],
             "pass_rate_cluster_ci": [round(value, 4) for value in cluster_ci],
-            "baseline_inside_cluster_ci": cluster_ci[0]
-            <= args.reported_pass1
-            <= cluster_ci[1],
+            "baseline_inside_cluster_ci": (
+                cluster_ci[0] <= baseline_value <= cluster_ci[1]
+                if baseline_value is not None
+                else None
+            ),
             "pass_at_k": summary["pass_at_k"],
             "pass_hat_k": summary["pass_hat_k"],
             "mean_score": summary["mean_score"],
             "total_tokens": summary["total_tokens"],
             "elapsed_s": round(elapsed, 1),
             "seconds_per_pass": round(elapsed / passed, 1) if passed else None,
-            "baseline": args.reported_pass1,
-            "delta_pp": round((summary["pass_rate"] - args.reported_pass1) * 100, 1),
+            "baseline": baseline_value,
+            "delta_pp": (
+                round((summary["pass_rate"] - baseline_value) * 100, 1)
+                if baseline_value is not None
+                else None
+            ),
             "failures": dict(failures.most_common(10)),
             "artifacts": {
                 "json": str(run_path),

@@ -111,3 +111,60 @@ def test_validation_task_selection_is_deterministic():
     assert [item["task_id"] for item in first] == [item["task_id"] for item in second]
     assert len(first) == 10
     assert first == sorted(first, key=lambda item: item["task_id"])
+
+
+def test_go_agent_sends_session_header_and_parses_usage(monkeypatch):
+    import io as _io
+    import json as _json
+
+    runner = _load("humaneval_runner_go", "validation/run_humaneval.py")
+    captured = {}
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return _io.BytesIO(
+                _json.dumps(
+                    {
+                        "choices": [
+                            {
+                                "message": {
+                                    "content": "    return a + b"
+                                }
+                            }
+                        ],
+                        "usage": {
+                            "prompt_tokens": 42,
+                            "completion_tokens": 7,
+                            "list_cost": 0.0001,
+                        },
+                    }
+                ).encode("utf-8")
+            ).read()
+
+    def fake_urlopen(request, timeout=None):
+        captured["headers"] = {
+            key.lower(): value for key, value in request.header_items()
+        }
+        captured["url"] = request.full_url
+        return FakeResponse()
+
+    monkeypatch.setattr(runner.urllib.request, "urlopen", fake_urlopen)
+    agent = runner.make_go_agent(
+        "deepseek-v4.1-flash", "test-key", temperature=0.2, max_tokens=99
+    )
+    from tracegrade import Task as _Task
+
+    trajectory = agent(_Task(id="HumanEval/0", input=TASK["input"]))
+    assert trajectory.final_answer.strip() == "return a + b"
+    assert trajectory.usage == {"input_tokens": 42, "output_tokens": 7}
+    assert trajectory.metadata["provider"] == "opencode-go"
+    assert trajectory.metadata["list_cost"] == 0.0001
+    assert captured["headers"]["x-opencode-session"]
+    assert captured["headers"]["authorization"] == "Bearer test-key"
+    assert "tracegrade-validation" in captured["headers"]["user-agent"]
