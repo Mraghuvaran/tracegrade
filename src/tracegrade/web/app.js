@@ -950,7 +950,7 @@ function leaderboardView() {
               <h2 id="suite-${esc(group.suite)}">${esc(group.suite)}</h2>
               <p>${group.agents.length} agent${group.agents.length === 1 ? "" : "s"} · ranked within this suite only</p>
             </div>
-            <span class="group-meta">${group.agents.length} agents</span>
+            <span class="group-meta">${group.agents.reduce((total, agent) => total + agent.runs, 0)} runs</span>
           </header>
           <div class="run-table leaderboard-table" aria-label="${esc(group.suite)} agents">
             <div class="run-row head">
@@ -1010,26 +1010,37 @@ function evidenceVerdict(reliability, tasks) {
     return {
       headline: "Evidence quality not established",
       detail: `This run has ${trialText}; ICC cannot separate task signal from trial noise. Do not read small deltas as stable.`,
+      meta: null,
     };
   }
   const icc = Number(reliability.icc) || 0;
   const share = fmtPct(reliability.task_variance_share);
   const label = reliabilityLabel(icc);
+  const meta = {
+    icc,
+    label: label.text.toLowerCase(),
+    tone: label.tone,
+    trialText,
+    share,
+  };
   if (icc < 0.4) {
     return {
       headline: "Weak evidence: trial noise dominates",
-      detail: `ICC ${icc.toFixed(2)} (${label.text.toLowerCase()}) across ${trialText}. Task differences explain ${share} of the score spread; add trials before trusting small deltas.`,
+      detail: "Do not trust small deltas from this sample. Add trials before comparing runs or slices.",
+      meta,
     };
   }
   if (icc < 0.8) {
     return {
       headline: "Moderate evidence: trial noise remains",
-      detail: `ICC ${icc.toFixed(2)} (${label.text.toLowerCase()}) across ${trialText}. Task differences explain ${share} of the spread, but small deltas remain difficult to separate.`,
+      detail: "Task signal is present, but small deltas remain difficult to separate. Treat the ordering as provisional.",
+      meta,
     };
   }
   return {
     headline: "Strong evidence: task signal dominates",
-    detail: `ICC ${icc.toFixed(2)} (${label.text.toLowerCase()}) across ${trialText}. Task differences explain ${share} of the spread; this ordering is stable enough to compare tasks.`,
+    detail: "Task differences dominate trial noise. This ordering is stable enough to compare tasks.",
+    meta,
   };
 }
 
@@ -1060,13 +1071,21 @@ function runHero(run) {
   const passRate = Number(summary.pass_rate) || 0;
   const toolCalls = summary.total_tool_calls || 0;
   const reliability = data ? data.reliability : null;
-  const icc = reliability && reliability.available ? Number(reliability.icc) : null;
-  const relLabel = icc === null ? null : reliabilityLabel(icc);
   const verdict = evidenceVerdict(reliability, state.tasks);
+  const taskCount = (state.tasks || []).length;
   return `<section class="run-hero" aria-label="Run verdict">
     <div class="hero-verdict-block">
       <h2 class="hero-verdict-title">${esc(verdict.headline)}</h2>
       <p class="hero-verdict-detail">${esc(verdict.detail)}</p>
+      ${
+        verdict.meta
+          ? `<div class="hero-verdict-meta">
+              <span class="verdict-icc">ICC <b>${verdict.meta.icc.toFixed(2)}</b> <em class="${verdict.meta.tone}">${esc(verdict.meta.label)}</em></span>
+              <span>${esc(verdict.meta.trialText)}</span>
+              <span>${esc(verdict.meta.share)} of spread is task signal</span>
+            </div>`
+          : ""
+      }
     </div>
     <div class="hero-reading-row">
       <div class="hero-reading">
@@ -1086,9 +1105,9 @@ function runHero(run) {
         </div>
         <div class="hero-direct">
           <div class="hero-direct-item">
-            <span class="direct-label">ICC</span>
-            <span class="direct-value">${icc === null ? "n/a" : icc.toFixed(2)}</span>
-            <span class="direct-sub ${relLabel ? relLabel.tone : ""}">${relLabel ? relLabel.text : "needs repeated trials"}</span>
+            <span class="direct-label">Tasks</span>
+            <span class="direct-value">${taskCount}</span>
+            <span class="direct-sub">${totalTrials} trials recorded</span>
           </div>
           ${heroCost(run)}
         </div>
@@ -2185,12 +2204,14 @@ function runsSkeleton() {
 
 function leaderboardSkeleton() {
   return `${pageHead("Leaderboard", `<span class="skeleton-text">Aggregating agents…</span>`)}
-  <div class="run-table leaderboard-table" aria-busy="true" aria-label="Loading leaderboard">
-    <div class="run-row head">
-      <span class="cell">Agent</span><span class="cell">Suite</span><span class="cell">Runs</span>
-      <span class="cell">Mean pass rate</span><span class="cell head-num">Best</span><span class="cell head-num">Trials</span><span class="cell head-num">Latest</span>
+  <div class="leaderboard-groups" aria-busy="true" aria-label="Loading leaderboard">
+    <div class="run-table leaderboard-table">
+      <div class="run-row head">
+        <span class="cell">Agent</span><span class="cell">Model</span><span class="cell head-num">Runs</span>
+        <span class="cell">Pooled pass rate / 95% CI</span><span class="cell head-num">Trials (n)</span><span class="cell head-num">Latest artifact</span>
+      </div>
+      ${Array.from({ length: 5 }, () => `<div class="run-row skeleton-row-table"><span class="cell"><span class="skeleton-stack"><span class="skeleton-bar w-60"></span><span class="skeleton-bar w-40"></span></span></span><span class="cell"><span class="skeleton-bar w-60"></span></span><span class="cell"><span class="skeleton-bar w-30 push-right"></span></span><span class="cell"><span class="skeleton-bar w-70"></span></span><span class="cell"><span class="skeleton-bar w-30 push-right"></span></span><span class="cell"><span class="skeleton-bar w-50 push-right"></span></span></div>`).join("")}
     </div>
-    ${Array.from({ length: 5 }, () => `<div class="run-row skeleton-row-table"><span class="cell"><span class="skeleton-stack"><span class="skeleton-bar w-60"></span><span class="skeleton-bar w-40"></span></span></span><span class="cell"><span class="skeleton-chip"></span></span><span class="cell"><span class="skeleton-bar w-40"></span></span><span class="cell"><span class="skeleton-bar w-60"></span></span><span class="cell"><span class="skeleton-bar w-30 push-right"></span></span><span class="cell"><span class="skeleton-bar w-30 push-right"></span></span><span class="cell"><span class="skeleton-bar w-40 push-right"></span></span></div>`).join("")}
   </div>`;
 }
 

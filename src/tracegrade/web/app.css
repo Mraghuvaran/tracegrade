@@ -222,9 +222,9 @@ select {
   gap: 9px;
   flex: none;
   color: var(--text);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
-  letter-spacing: -0.012em;
+  letter-spacing: -0.025em;
 }
 
 .brand-mark {
@@ -1544,6 +1544,34 @@ h1 {
   color: var(--muted);
   font-size: 13px;
   line-height: 1.6;
+}
+
+.hero-verdict-meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 10px;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.verdict-icc {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.verdict-icc b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.verdict-icc em {
+  font-family: var(--sans);
+  font-style: normal;
+  text-transform: lowercase;
 }
 
 .hero-reading-row {

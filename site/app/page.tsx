@@ -275,9 +275,9 @@ function Nav() {
             href={RELEASES}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Tracegrade 0.10.0 releases"
+            aria-label="Tracegrade 0.10.1 releases"
           >
-            v0.10.0
+            v0.10.1
           </a>
         </div>
         <nav className="nav-links" aria-label="Main">
@@ -1018,7 +1018,7 @@ function Record() {
           </div>
           <div className="provenance-item">
             <span>Runtime</span>
-            <code>tracegrade 0.10.0 · python · platform</code>
+            <code>tracegrade 0.10.1 · python · platform</code>
           </div>
         </div>
       </div>
@@ -1337,7 +1337,7 @@ function Footer() {
               Evaluation infrastructure for AI agents. Execution-graded,
               statistically honest, and reproducible down to the artifact.
             </p>
-            <span className="footer-version">v0.10.0 · MIT</span>
+            <span className="footer-version">v0.10.1 · MIT</span>
           </div>
 
           <nav className="footer-col" aria-label="Product">
