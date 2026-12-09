@@ -788,7 +788,7 @@ h1 {
 .runs-table .run-row {
   grid-template-columns:
     26px minmax(180px, 1.5fr) minmax(100px, 0.7fr) minmax(140px, 1.05fr)
-    minmax(100px, 0.7fr) 170px 96px 52px 76px;
+    minmax(100px, 0.7fr) 170px 96px 52px 148px;
 }
 
 .leaderboard-table .run-row {
@@ -1281,6 +1281,15 @@ h1 {
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.runs-table .cell-when {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  overflow: visible;
+  white-space: normal;
 }
 
 .mobile-label {
@@ -3237,7 +3246,7 @@ h1 {
 
 .select-field select,
 .select-field input {
-  width: 340px;
+  width: 370px;
   height: 32px;
   padding: 0 26px 0 9px;
   border: 1px solid var(--line);
@@ -4239,7 +4248,7 @@ h1 {
   }
 
   .runs-table .run-row {
-    min-width: 1036px;
+    min-width: 1108px;
   }
 
   .run-hero {
@@ -4570,10 +4579,11 @@ h1 {
   .runs-table .run-row:not(.head) {
     grid-template-columns: 24px minmax(0, 1fr) auto;
     grid-template-areas:
-      "check run when"
+      "check run run"
       "suite suite suite"
       "agent agent model"
-      "pass pass cost";
+      "pass pass cost"
+      "when when when";
     gap: 7px 10px;
     min-height: 0;
     padding: 12px 14px;
@@ -4586,10 +4596,11 @@ h1 {
   .leaderboard-table .run-row:not(.head) {
     grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
-      "run when when"
+      "run run run"
       "agent agent agent"
       "pass pass pass"
-      "runs trials trials";
+      "runs trials trials"
+      "when when when";
     gap: 8px 12px;
     min-height: 0;
     padding: 13px 14px;
@@ -4648,8 +4659,17 @@ h1 {
 
   .runs-table .cell-when {
     grid-area: when;
-    align-self: start;
-    padding-top: 0;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 8px;
+    padding-top: 7px;
+    border-top: 1px solid var(--line);
+    text-align: left;
+  }
+
+  .runs-table .cell-when .when-main {
+    color: var(--muted);
   }
 
   .runs-table .cell-when .mobile-label {
@@ -4686,8 +4706,13 @@ h1 {
 
   .leaderboard-table .cell-when {
     grid-area: when;
-    align-self: start;
-    padding-top: 0;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 8px;
+    padding-top: 7px;
+    border-top: 1px solid var(--line);
+    text-align: left;
   }
 
   .mobile-label {

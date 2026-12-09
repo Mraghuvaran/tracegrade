@@ -756,7 +756,10 @@ function runRow(run, index) {
       <span class="cost-sub">${cost.sub}</span>
     </span>
     <span class="cell cell-trials num"><span class="mobile-label">Trials</span>${run.trials}</span>
-    <span class="cell cell-when" title="${esc(fmtDate(run.started_at))}"><span class="mobile-label">Date</span>${relTime(run.started_at)}</span>
+    <span class="cell cell-when" title="${esc(fmtDate(run.started_at))}">
+      <span class="when-main">${esc(fmtDate(run.started_at))}</span>
+      <span class="when-sub">${relTime(run.started_at)}</span>
+    </span>
   </div>`;
 }
 
@@ -873,11 +876,11 @@ function leaderboardGroups() {
 
 function leaderboardChips(groups) {
   if (groups.length < 2) return "";
-  const all = groups.length;
+  const agentCount = groups.reduce((total, group) => total + group.agents.length, 0);
   const chip = (value, label, count) =>
     `<button class="chip${state.leaderboardSuite === value ? " active" : ""}" type="button" data-leaderboard-suite="${esc(value)}" aria-pressed="${state.leaderboardSuite === value}">${esc(label)}<span class="chip-count">${count}</span></button>`;
   return `<div class="chips" role="group" aria-label="Filter suites">
-    ${chip("all", "All suites", all)}
+    ${chip("all", "All suites", agentCount)}
     ${groups.map((group) => chip(group.suite, group.suite, group.agents.length)).join("")}
   </div>`;
 }
@@ -944,22 +947,25 @@ function leaderboardView() {
   <div class="leaderboard-groups">
     ${groups
       .map(
-        (group) => `<section class="leaderboard-group" aria-labelledby="suite-${esc(group.suite)}">
+        (group) => {
+          const runCount = group.agents.reduce((total, agent) => total + agent.runs, 0);
+          return `<section class="leaderboard-group" aria-labelledby="suite-${esc(group.suite)}">
           <header class="group-head">
             <div>
               <h2 id="suite-${esc(group.suite)}">${esc(group.suite)}</h2>
               <p>${group.agents.length} agent${group.agents.length === 1 ? "" : "s"} · ranked within this suite only</p>
             </div>
-            <span class="group-meta">${group.agents.reduce((total, agent) => total + agent.runs, 0)} runs</span>
+            <span class="group-meta">${runCount} run${runCount === 1 ? "" : "s"}</span>
           </header>
           <div class="run-table leaderboard-table" aria-label="${esc(group.suite)} agents">
             <div class="run-row head">
               <span class="cell">Agent</span><span class="cell">Model</span><span class="cell head-num">Runs</span>
-              <span class="cell">Pooled pass rate / binomial 95% CI</span><span class="cell head-num">Trials (n)</span><span class="cell head-num">Latest artifact</span>
+              <span class="cell">Pooled pass rate / 95% CI</span><span class="cell head-num">N</span><span class="cell head-num">Latest artifact</span>
             </div>
             ${group.agents.map(leaderboardRow).join("")}
           </div>
-        </section>`,
+        </section>`;
+        },
       )
       .join("")}
   </div>`;
