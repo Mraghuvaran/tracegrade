@@ -1,0 +1,88 @@
+{
+  "benchmark": "HumanEval",
+  "tasks": 164,
+  "trials_per_task": 3,
+  "baseline_source": null,
+  "models": [
+    {
+      "label": "DeepSeek V4.1 Flash",
+      "local_tag": "deepseek-v4.1-flash",
+      "baseline": null,
+      "run_id": "20261209-064732-75b5da",
+      "artifact": "validation/full-deepseek-v4.1-flash/artifacts/humaneval-20261209-064732-75b5da.json",
+      "tasks": 164,
+      "trials_per_task": 3,
+      "graded": 492,
+      "passes": 429,
+      "pass_rate": 0.8719512195121951,
+      "cluster_ci": [
+        0.8252032520325203,
+        0.9106199186991872
+      ],
+      "row_ci": [
+        0.8414634146341463,
+        0.9024390243902439
+      ],
+      "score_cluster_ci": [
+        0.8252032520325203,
+        0.9106199186991872
+      ],
+      "pass_at_k": 0.9512195121951219,
+      "pass_hat_k": 0.8048780487804879,
+      "icc": 0.564994996108084,
+      "tokens": 371993,
+      "tokens_per_pass": 867.1165501165501,
+      "duration_s": 304.8,
+      "seconds_per_pass": 0.7,
+      "list_cost": 0.353028,
+      "provider": "opencode-go"
+    },
+    {
+      "label": "SubQ Savant 1.4 Free",
+      "local_tag": "subq-savant-1.4-free",
+      "baseline": null,
+      "run_id": "20261209-065815-d747b9",
+      "artifact": "validation/full-subq-savant-1.4-free/artifacts/humaneval-20261209-065815-d747b9.json",
+      "tasks": 164,
+      "trials_per_task": 3,
+      "graded": 492,
+      "passes": 435,
+      "pass_rate": 0.8841463414634146,
+      "cluster_ci": [
+        0.8414634146341463,
+        0.9227642276422764
+      ],
+      "row_ci": [
+        0.8556910569105691,
+        0.9126016260162602
+      ],
+      "score_cluster_ci": [
+        0.8414634146341463,
+        0.9227642276422764
+      ],
+      "pass_at_k": 0.9573170731707317,
+      "pass_hat_k": 0.8048780487804879,
+      "icc": 0.5059608001616488,
+      "tokens": 436897,
+      "tokens_per_pass": 1004.3609195402299,
+      "duration_s": 639.1,
+      "seconds_per_pass": 1.5,
+      "list_cost": 0.0,
+      "provider": "opencode-go"
+    }
+  ],
+  "paired": {
+    "shared_tasks": 164,
+    "mean_delta_pp": 1.2195121951219512,
+    "ci_pp": [
+      -1.8292682926829267,
+      4.2682926829268295
+    ],
+    "sign_flip_p": 0.505949405059494,
+    "wins": 14,
+    "losses": 11,
+    "ties": 139,
+    "left_label": "DeepSeek V4.1 Flash",
+    "right_label": "SubQ Savant 1.4 Free"
+  }
+}

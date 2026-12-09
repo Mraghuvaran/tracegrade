@@ -304,6 +304,18 @@ correlated. ICC was 1.000, API spend was $0.00, and the study caught two real
 grader bugs — a Windows non-ASCII crash and an over-broad import guard — both
 fixed with regression tests.
 
+**Full benchmark (2026-12-09):** all 164 HumanEval tasks x 3 trials via the
+OpenCode Go endpoint (`--provider go`), execution-graded with a 3072-token
+budget. DeepSeek V4.1 Flash: **87.2%** (task-cluster 95% CI 82.5-91.1).
+SubQ Savant 1.4 Free: **88.4%** (84.2-92.3). Paired per-task delta
+(SubQ - DeepSeek): +1.2 pp (95% CI -1.8 to +4.3, sign-flip p=0.506) -
+inconclusive. No verified published baselines exist for these hosted models,
+so these are absolute estimates with intervals, not leaderboard claims.
+A first pass at a 768-token budget truncated reasoning (73-99 empty
+completions); those capped artifacts are retained under `artifacts/capped-768/`
+and superseded by the fair-budget reruns. See
+[validation/FULL_VALIDATION.md](validation/FULL_VALIDATION.md).
+
 See [validation/VALIDATION.md](validation/VALIDATION.md) for the measured
 numbers and [validation/README.md](validation/README.md) for the isolation
 and reproduction details.

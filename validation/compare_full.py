@@ -36,14 +36,49 @@ MODELS = [
         "local_tag": "qwen2.5-coder:3b",
         "directory": "full-qwen2.5-coder-3b",
         "baseline": 0.841,
+        "reproduce": (
+            "python validation/run_humaneval.py --limit 164 --trials 3 "
+            "--concurrency 4 --out-dir validation/full-qwen2.5-coder-3b"
+        ),
     },
     {
         "label": "Qwen2.5-Coder-7B-Instruct",
         "local_tag": "qwen2.5-coder:7b",
         "directory": "full-qwen2.5-coder-7b",
         "baseline": 0.884,
+        "reproduce": (
+            "python validation/run_humaneval.py --model qwen2.5-coder:7b "
+            "--limit 164 --trials 3 --concurrency 4 --reported-pass1 0.884 "
+            "--out-dir validation/full-qwen2.5-coder-7b"
+        ),
+    },
+    {
+        "label": "DeepSeek V4.1 Flash",
+        "local_tag": "deepseek-v4.1-flash",
+        "directory": "full-deepseek-v4.1-flash",
+        "baseline": None,
+        "reproduce": (
+            "python validation/run_humaneval.py --provider go "
+            "--model deepseek-v4.1-flash --limit 164 --trials 3 "
+            "--concurrency 8 --max-tokens 3072 --reported-pass1 -1 "
+            "--out-dir validation/full-deepseek-v4.1-flash"
+        ),
+    },
+    {
+        "label": "SubQ Savant 1.4 Free",
+        "local_tag": "subq-savant-1.4-free",
+        "directory": "full-subq-savant-1.4-free",
+        "baseline": None,
+        "reproduce": (
+            "python validation/run_humaneval.py --provider go "
+            "--model subq-savant-1.4-free --limit 164 --trials 3 "
+            "--concurrency 8 --max-tokens 3072 --reported-pass1 -1 "
+            "--out-dir validation/full-subq-savant-1.4-free"
+        ),
     },
 ]
+
+REGISTRY = {model["directory"]: model for model in MODELS}
 
 
 def pct(value: float | None) -> str:
@@ -69,6 +104,10 @@ def summarize_run(path: Path) -> dict[str, Any]:
         score_clusters.setdefault(result.task_id, []).append(float(result.score))
     reliability = insights.get("reliability") or {}
     passes = sum(1 for result in run.results if result.passed)
+    list_cost = sum(
+        float(result.trajectory.metadata.get("list_cost") or 0.0)
+        for result in run.results
+    )
     return {
         "run_id": run.run_id,
         "artifact": path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path),
@@ -87,6 +126,8 @@ def summarize_run(path: Path) -> dict[str, Any]:
         "tokens_per_pass": (int(summary["total_tokens"]) / passes) if passes else None,
         "duration_s": round(float(run.duration_s or 0.0), 1),
         "seconds_per_pass": round(float(run.duration_s or 0.0) / passes, 1) if passes else None,
+        "list_cost": round(list_cost, 6),
+        "provider": run.metadata.get("provider"),
         "per_task_pass_rate": {
             task_id: sum(values) / len(values) for task_id, values in pass_clusters.items()
         },
@@ -128,7 +169,7 @@ def build_markdown(entries: list[dict[str, Any]], paired: dict[str, Any] | None)
     lines = [
         "# Full-benchmark validation: HumanEval (164 tasks)",
         "",
-        "Two local models, three trials per task, execution grading through "
+        "Two models, three trials per task, execution grading through "
         "Tracegrade. Intervals are task-cluster bootstraps: whole tasks are "
         "resampled because repeated trials of one task are correlated.",
         "",
@@ -140,19 +181,36 @@ def build_markdown(entries: list[dict[str, Any]], paired: dict[str, Any] | None)
         model = entry["model"]
         result = entry["result"]
         baseline = model["baseline"]
-        inside = result["cluster_ci"][0] <= baseline <= result["cluster_ci"][1]
-        delta_pp = (result["pass_rate"] - baseline) * 100
+        if baseline is None:
+            published_text = "n/a"
+            delta_text = "n/a"
+            inside_text = "n/a"
+        else:
+            inside = result["cluster_ci"][0] <= baseline <= result["cluster_ci"][1]
+            published_text = pct(baseline)
+            delta_text = f"{(result['pass_rate'] - baseline) * 100:+.1f} pp"
+            inside_text = "yes" if inside else "no"
         icc_text = f"{result['icc']:.3f}" if result["icc"] is not None else "n/a"
         lines.append(
             f"| {model['label']} (`{model['local_tag']}`) | "
             f"{pct(result['pass_rate'])} | {pct(result['cluster_ci'][0])} - "
             f"{pct(result['cluster_ci'][1])} | {pct(result['row_ci'][0])} - "
             f"{pct(result['row_ci'][1])} | {icc_text} | "
-            f"{pct(baseline)} | {delta_pp:+.1f} pp | {'yes' if inside else 'no'} |"
+            f"{published_text} | {delta_text} | {inside_text} |"
         )
+    published = [
+        f"{entry['model']['label']} {pct(entry['model']['baseline'])}"
+        for entry in entries
+        if entry["model"]["baseline"] is not None
+    ]
     lines += [
         "",
-        f"Published baselines: {BASELINE_SOURCE}.",
+        (
+            f"Published baselines: {BASELINE_SOURCE}: {', '.join(published)}."
+            if published
+            else "No verified published HumanEval baselines for these hosted "
+            "models; absolute estimates with intervals only."
+        ),
         "",
         "## Cost and reliability",
         "",
@@ -167,10 +225,15 @@ def build_markdown(entries: list[dict[str, Any]], paired: dict[str, Any] | None)
         seconds_per_pass = (
             f"{result['seconds_per_pass']:.1f}" if result["seconds_per_pass"] else "n/a"
         )
+        spend_text = (
+            f"${result['list_cost']:.4f} list cost"
+            if result.get("list_cost")
+            else "$0.00 (local CPU)"
+        )
         lines.append(
             f"| {entry['model']['label']} | {result['tokens']:,} | "
             f"{tokens_per_pass} | {result['duration_s'] / 60:.1f} min | "
-            f"{seconds_per_pass} | $0.00 (local CPU) |"
+            f"{seconds_per_pass} | {spend_text} |"
         )
     lines += [
         "",
@@ -178,15 +241,17 @@ def build_markdown(entries: list[dict[str, Any]], paired: dict[str, Any] | None)
         "",
     ]
     if paired and paired.get("shared_tasks"):
+        left_label = paired.get("left_label") or "left"
+        right_label = paired.get("right_label") or "right"
         lines += [
             f"- Shared tasks: {paired['shared_tasks']}",
-            f"- Mean per-task pass-rate delta (7B - 3B): "
+            f"- Mean per-task pass-rate delta ({right_label} - {left_label}): "
             f"{paired['mean_delta_pp']:+.1f} pp "
             f"(95% CI {paired['ci_pp'][0]:+.1f} to {paired['ci_pp'][1]:+.1f} pp)",
             f"- Sign-flip permutation p: "
             f"{paired['sign_flip_p']:.3f}" if paired["sign_flip_p"] is not None else "- Sign-flip permutation p: n/a",
             f"- Per-task record: {paired['wins']} wins, {paired['losses']} losses, "
-            f"{paired['ties']} ties (7B vs 3B)",
+            f"{paired['ties']} ties ({right_label} vs {left_label})",
             "",
             (
                 "The paired delta is not statistically reliable at this sample size; "
@@ -203,8 +268,8 @@ def build_markdown(entries: list[dict[str, Any]], paired: dict[str, Any] | None)
     lines += [
         "## Caveats (still apply at full scale)",
         "",
-        "1. **Quantization** - local 4-bit weights, not the full-precision "
-        "checkpoints behind the published numbers.",
+        "1. **Serving** - local quantized weights or hosted endpoint routing "
+        "may differ from the full-precision checkpoints behind published numbers.",
         "2. **Sampling** - temperature 0.2 with 3 trials, not greedy decoding.",
         "3. **Prompting** - a chat system prompt asking for code only, not the "
         "EvalPlus raw-completion protocol.",
@@ -226,12 +291,14 @@ def build_markdown(entries: list[dict[str, Any]], paired: dict[str, Any] | None)
         "Reproduce:",
         "",
         "```bash",
-        "python validation/run_humaneval.py --limit 164 --trials 3 --concurrency 4 "
-        "--out-dir validation/full-qwen2.5-coder-3b",
-        "python validation/run_humaneval.py --model qwen2.5-coder:7b --limit 164 "
-        "--trials 3 --concurrency 4 --reported-pass1 0.884 "
-        "--out-dir validation/full-qwen2.5-coder-7b",
-        "python validation/compare_full.py",
+        *[entry["model"]["reproduce"] for entry in entries],
+        (
+            "python validation/compare_full.py "
+            f"--left {entries[0]['model']['directory']} "
+            f"--right {entries[1]['model']['directory']}"
+            if len(entries) == 2
+            else "python validation/compare_full.py"
+        ),
         "```",
         "",
     ]
@@ -239,13 +306,31 @@ def build_markdown(entries: list[dict[str, Any]], paired: dict[str, Any] | None)
 
 
 def main() -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--left",
+        default="full-deepseek-v4.1-flash",
+        choices=sorted(REGISTRY),
+        help="Baseline-side model directory (under validation/).",
+    )
+    parser.add_argument(
+        "--right",
+        default="full-subq-savant-1.4-free",
+        choices=sorted(REGISTRY),
+        help="Candidate-side model directory (under validation/).",
+    )
+    args = parser.parse_args()
+
     base = Path(__file__).resolve().parent
     entries: list[dict[str, Any]] = []
     missing: list[str] = []
-    for model in MODELS:
-        artifact = latest_artifact(base / model["directory"])
+    for directory in (args.left, args.right):
+        model = REGISTRY[directory]
+        artifact = latest_artifact(base / directory)
         if artifact is None:
-            missing.append(model["directory"])
+            missing.append(directory)
             continue
         entries.append({"model": model, "result": summarize_run(artifact)})
     if missing:
@@ -256,11 +341,14 @@ def main() -> int:
         return 2
 
     paired = paired_comparison(entries[0]["result"], entries[1]["result"])
+    paired["left_label"] = entries[0]["model"]["label"]
+    paired["right_label"] = entries[1]["model"]["label"]
+    has_baseline = any(entry["model"]["baseline"] is not None for entry in entries)
     report = {
         "benchmark": "HumanEval",
         "tasks": entries[0]["result"]["tasks"],
         "trials_per_task": entries[0]["result"]["trials_per_task"],
-        "baseline_source": BASELINE_SOURCE,
+        "baseline_source": BASELINE_SOURCE if has_baseline else None,
         "models": [
             {
                 "label": entry["model"]["label"],
@@ -274,7 +362,7 @@ def main() -> int:
             }
             for entry in entries
         ],
-        "paired_7b_minus_3b": paired,
+        "paired": paired,
     }
     (base / "FULL_VALIDATION.md").write_text(build_markdown(entries, paired), encoding="utf-8")
     (base / "results-full.json").write_text(
@@ -288,9 +376,13 @@ def main() -> int:
                     "pass_rate": entry["result"]["pass_rate"],
                     "cluster_ci": entry["result"]["cluster_ci"],
                     "baseline": entry["model"]["baseline"],
-                    "baseline_inside": entry["result"]["cluster_ci"][0]
-                    <= entry["model"]["baseline"]
-                    <= entry["result"]["cluster_ci"][1],
+                    "baseline_inside": (
+                        entry["result"]["cluster_ci"][0]
+                        <= entry["model"]["baseline"]
+                        <= entry["result"]["cluster_ci"][1]
+                        if entry["model"]["baseline"] is not None
+                        else None
+                    ),
                 }
                 for entry in entries
             ],
