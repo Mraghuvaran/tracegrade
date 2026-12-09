@@ -316,6 +316,12 @@ completions); those capped artifacts are retained under `artifacts/capped-768/`
 and superseded by the fair-budget reruns. See
 [validation/FULL_VALIDATION.md](validation/FULL_VALIDATION.md).
 
+**Local full benchmark (2026-12-09):** `qwen2.5-coder:3b` via local Ollama
+(4-bit CPU) on all 164 tasks x 3 trials: **82.5%** (task-cluster 95% CI
+76.8-88.0), ICC 0.916. The published 84.1 baseline sits inside the interval
+(-1.6 pp point delta) — consistent, not a demonstrated difference. Artifacts
+in `validation/full-qwen2.5-coder-3b/`.
+
 See [validation/VALIDATION.md](validation/VALIDATION.md) for the measured
 numbers and [validation/README.md](validation/README.md) for the isolation
 and reproduction details.
