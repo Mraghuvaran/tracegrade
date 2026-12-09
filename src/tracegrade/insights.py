@@ -5,6 +5,8 @@ pieces Tracegrade already computes into one payload:
 
 - **reliability** - variance decomposition, ICC and trials needed for a target
   reliability, so you know how much of the number is noise
+- **cluster** - task-cluster bootstrap intervals, the honest generalization
+  band when repeated trials are correlated
 - **cost** - spend and cost per passed trial when a model price is known
 - **latency** - p50/p90/p95/max and the slowest task
 - **errors** - agent errors vs grader failures, ranked by frequency
@@ -22,7 +24,7 @@ from .diagnostics import diagnose_run
 from .models import RunResult
 from .pricing import run_cost
 from .slices import metadata_keys
-from .stats import bootstrap_ci, mean, percentile
+from .stats import bootstrap_ci, cluster_bootstrap_ci, mean, percentile
 from .variance import variance_components
 
 
@@ -42,6 +44,26 @@ def _reliability(run: RunResult) -> dict[str, Any] | None:
         "trials_for_0_9": components.trials_for(0.9),
         "observations": components.n_observations,
         "tasks": components.n_tasks,
+    }
+
+
+def _cluster(run: RunResult) -> dict[str, Any]:
+    """Task-cluster intervals: resample whole tasks, not individual trials."""
+    pass_clusters: dict[str, list[float]] = {}
+    score_clusters: dict[str, list[float]] = {}
+    for result in run.results:
+        pass_clusters.setdefault(result.task_id, []).append(1.0 if result.passed else 0.0)
+        score_clusters.setdefault(result.task_id, []).append(float(result.score))
+    if len(pass_clusters) < 2:
+        return {
+            "available": False,
+            "reason": "cluster bootstrap needs at least two tasks",
+        }
+    return {
+        "available": True,
+        "tasks": len(pass_clusters),
+        "pass_rate_ci": list(cluster_bootstrap_ci(pass_clusters)),
+        "mean_score_ci": list(cluster_bootstrap_ci(score_clusters)),
     }
 
 
@@ -130,6 +152,7 @@ def run_insights(run: RunResult) -> dict[str, Any]:
         "agent": run.agent,
         "summary": run.summary(),
         "reliability": _reliability(run),
+        "cluster": _cluster(run),
         "cost": _cost(run),
         "latency": _latency(run),
         "errors": _errors(run),

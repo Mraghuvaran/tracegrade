@@ -86,6 +86,12 @@ class Comparison:
     mde: float = 0.0
     sign_flip_p: float | None = None
     equivalence: EquivalenceResult | None = None
+    pass_rate_delta_ci: tuple[float, float] | None = None
+    pass_rate_p_value: float = 1.0
+    pass_rate_significant: bool = False
+    pass_rate_mde: float = 0.0
+    pass_rate_sign_flip_p: float | None = None
+    pass_rate_equivalence: EquivalenceResult | None = None
 
     def by_status(self, status: str) -> list[TaskDelta]:
         return [delta for delta in self.deltas if delta.status == status]
@@ -148,6 +154,16 @@ class Comparison:
                 "mde": self.mde,
                 "sign_flip_p": self.sign_flip_p,
                 "equivalence": self.equivalence.to_dict() if self.equivalence else None,
+                "pass_rate_delta_ci": (
+                    list(self.pass_rate_delta_ci) if self.pass_rate_delta_ci else None
+                ),
+                "pass_rate_p_value": self.pass_rate_p_value,
+                "pass_rate_significant": self.pass_rate_significant,
+                "pass_rate_mde": self.pass_rate_mde,
+                "pass_rate_sign_flip_p": self.pass_rate_sign_flip_p,
+                "pass_rate_equivalence": (
+                    self.pass_rate_equivalence.to_dict() if self.pass_rate_equivalence else None
+                ),
             },
             "tasks": [delta.to_dict() for delta in self.deltas],
         }
@@ -229,11 +245,24 @@ def compare_runs(
         for task_id in order
         if task_id in baseline_tasks and task_id in candidate_tasks
     ]
+    paired_pass_rate = [
+        candidate_tasks[task_id].pass_rate - baseline_tasks[task_id].pass_rate
+        for task_id in order
+        if task_id in baseline_tasks and task_id in candidate_tasks
+    ]
     score_delta_ci = stats.bootstrap_ci(paired) if paired else None
     p_value = stats.bootstrap_p_value(paired) if paired else 1.0
     flip_p = sign_flip_test(paired) if len(paired) > 1 else None
     equivalence = (
         tost_equivalence(deltas=paired, margin=equivalence_margin) if len(paired) > 1 else None
+    )
+    pass_rate_delta_ci = stats.bootstrap_ci(paired_pass_rate) if paired_pass_rate else None
+    pass_rate_p_value = stats.bootstrap_p_value(paired_pass_rate) if paired_pass_rate else 1.0
+    pass_rate_flip_p = sign_flip_test(paired_pass_rate) if len(paired_pass_rate) > 1 else None
+    pass_rate_equivalence = (
+        tost_equivalence(deltas=paired_pass_rate, margin=equivalence_margin)
+        if len(paired_pass_rate) > 1
+        else None
     )
 
     return Comparison(
@@ -258,4 +287,12 @@ def compare_runs(
         mde=stats.minimum_detectable_effect(paired) if paired else 0.0,
         sign_flip_p=flip_p,
         equivalence=equivalence,
+        pass_rate_delta_ci=pass_rate_delta_ci,
+        pass_rate_p_value=pass_rate_p_value,
+        pass_rate_significant=pass_rate_p_value < 0.05 and len(paired_pass_rate) > 1,
+        pass_rate_mde=(
+            stats.minimum_detectable_effect(paired_pass_rate) if paired_pass_rate else 0.0
+        ),
+        pass_rate_sign_flip_p=pass_rate_flip_p,
+        pass_rate_equivalence=pass_rate_equivalence,
     )

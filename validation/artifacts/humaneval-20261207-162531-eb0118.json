@@ -1,0 +1,3649 @@
+{
+  "schema_version": 1,
+  "run_id": "20261207-162531-eb0118",
+  "suite_name": "humaneval",
+  "agent": "ollama-chat:qwen2.5-coder:3b",
+  "started_at": "2026-12-07T16:18:53+00:00",
+  "duration_s": 397.26640309999493,
+  "config": {
+    "trials": 3,
+    "concurrency": 4,
+    "retries": 0,
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "metadata": {
+    "model": "qwen2.5-coder:3b",
+    "benchmark": "HumanEval",
+    "subset_size": 30,
+    "subset_seed": 13,
+    "temperature": 0.2,
+    "max_tokens": 384,
+    "provider": "ollama-local-cpu",
+    "grader": "subprocess-execution",
+    "denied_imports": "subprocess,socket,shutil,pathlib,ctypes,importlib,multiprocessing,signal"
+  },
+  "summary": {
+    "tasks": 30,
+    "trials": 90,
+    "pass_rate": 0.9,
+    "pass_rate_ci": [
+      0.8333333333333334,
+      0.9555555555555556
+    ],
+    "pass_at_k": 0.9,
+    "pass_hat_k": 0.9,
+    "mean_score": 0.9,
+    "mean_score_ci": [
+      0.8333333333333334,
+      0.9555555555555556
+    ],
+    "error_rate": 0.0,
+    "latency_p50_s": 17.253016149999894,
+    "latency_p95_s": 24.54299207499607,
+    "total_tokens": 23727,
+    "total_tool_calls": 0
+  },
+  "results": [
+    {
+      "task_id": "HumanEval/100",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef make_a_pile(n):\n    pile = []\n    current_stones = n\n    for _ in range(n):\n        pile.append(current_stones)\n        current_stones += 2\n    return pile\n```",
+        "usage": {
+          "input_tokens": 179,
+          "output_tokens": 49
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 2.277851600003487,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "make_a_pile",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(3) == [3, 5, 7], \"Test 3\"\n    assert candidate(4) == [4,6,8,10], \"Test 4\"\n    assert candidate(5) == [5, 7, 9, 11, 13]\n    assert candidate(6) == [6, 8, 10, 12, 14, 16]\n    assert candidate(8) == [8, 10, 12, 14, 16, 18, 20, 22]\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True, \"This prints if this assert fails 2 (also good for debugging!)\"\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/104",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef unique_digits(x):\n    def has_even_digit(n):\n        return any(int(digit) % 2 == 0 for digit in str(n))\n    \n    return sorted([num for num in x if not has_even_digit(num)])\n```",
+        "usage": {
+          "input_tokens": 162,
+          "output_tokens": 53
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 12.526737799998955,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "unique_digits",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate([15, 33, 1422, 1]) == [1, 15, 33]\n    assert candidate([152, 323, 1422, 10]) == []\n    assert candidate([12345, 2033, 111, 151]) == [111, 151]\n    assert candidate([135, 103, 31]) == [31, 135]\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/114",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef minSubArraySum(nums):\n    min_sum = float('inf')\n    current_sum = 0\n    for num in nums:\n        current_sum += num\n        if current_sum < min_sum:\n            min_sum = current_sum\n        if current_sum > 0:\n            current_sum = 0\n    return min_sum\n```",
+        "usage": {
+          "input_tokens": 135,
+          "output_tokens": 74
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 9.667454300004465,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "minSubArraySum",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate([2, 3, 4, 1, 2, 4]) == 1, \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate([-1, -2, -3]) == -6\n    assert candidate([-1, -2, -3, 2, -10]) == -14\n    assert candidate([-9999999999999999]) == -9999999999999999\n    assert candidate([0, 10, 20, 1000000]) == 0\n    assert candidate([-1, -2, -3, 10, -5]) == -6\n    assert candidate([100, -1, -2, -3, 10, -5]) == -6\n    assert candidate([10, 11, 13, 8, 3, 4]) == 3\n    assert candidate([100, -33, 32, -1, 0, -2]) == -33\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate([-10]) == -10, \"This prints if this assert fails 2 (also good for debugging!)\"\n    assert candidate([7]) == 7\n    assert candidate([1, -1]) == -1\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/117",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef select_words(s, n):\n    vowels = \"aeiouAEIOU\"\n    words = s.split()\n    result = []\n    \n    for word in words:\n        consonants = sum(1 for char in word if char.isalpha() and char not in vowels)\n        if consonants == n:\n            result.append(word)\n    \n    return result\n```",
+        "usage": {
+          "input_tokens": 228,
+          "output_tokens": 78
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 6.151955599998473,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "select_words",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(\"Mary had a little lamb\", 4) == [\"little\"], \"First test error: \" + str(candidate(\"Mary had a little lamb\", 4))      \n    assert candidate(\"Mary had a little lamb\", 3) == [\"Mary\", \"lamb\"], \"Second test error: \" + str(candidate(\"Mary had a little lamb\", 3))  \n    assert candidate(\"simple white space\", 2) == [], \"Third test error: \" + str(candidate(\"simple white space\", 2))      \n    assert candidate(\"Hello world\", 4) == [\"world\"], \"Fourth test error: \" + str(candidate(\"Hello world\", 4))  \n    assert candidate(\"Uncle sam\", 3) == [\"Uncle\"], \"Fifth test error: \" + str(candidate(\"Uncle sam\", 3))\n\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(\"\", 4) == [], \"1st edge test error: \" + str(candidate(\"\", 4))\n    assert candidate(\"a b c d e f\", 1) == [\"b\", \"c\", \"d\", \"f\"], \"2nd edge test error: \" + str(candidate(\"a b c d e f\", 1))\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/127",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef intersection(interval1, interval2):\n    start_max = max(interval1[0], interval2[0])\n    end_min = min(interval1[1], interval2[1])\n    \n    if start_max > end_min:\n        return \"NO\"\n    \n    intersection_length = end_min - start_max + 1\n    \n    if intersection_length <= 1:\n        return \"NO\"\n    \n    def is_prime(n):\n        if n <= 1:\n            return False\n        if n <= 3:\n            return True\n        if n % 2 == 0 or n % 3 == 0:\n            return False\n        i = 5\n        while i * i <= n:\n            if n % i == 0 or n % (i + 2) == 0:\n                return False\n            i += 6\n        return True\n    \n    return \"YES\" if is_prime(intersection_length) else \"NO\"\n```",
+        "usage": {
+          "input_tokens": 301,
+          "output_tokens": 200
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 0.0,
+          "passed": false,
+          "rationale": "AssertionError",
+          "details": {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "Traceback (most recent call last):\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-wu0nl0qn\\candidate.py\", line 60, in <module>\n    check(intersection)\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-wu0nl0qn\\candidate.py\", line 48, in check\n    assert candidate((-1, 1), (0, 4)) == \"NO\"\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+          }
+        }
+      ],
+      "latency_s": 21.453534699998272,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "intersection",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate((1, 2), (2, 3)) == \"NO\"\n    assert candidate((-1, 1), (0, 4)) == \"NO\"\n    assert candidate((-3, -1), (-5, 5)) == \"YES\"\n    assert candidate((-2, 2), (-4, 0)) == \"YES\"\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate((-11, 2), (-1, -1)) == \"NO\"\n    assert candidate((1, 2), (3, 5)) == \"NO\"\n    assert candidate((1, 2), (1, 2)) == \"NO\"\n    assert candidate((-2, -2), (-3, -2)) == \"NO\"\n\n"
+      },
+      "score": 0.0,
+      "passed": false
+    },
+    {
+      "task_id": "HumanEval/128",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef prod_signs(arr):\n    if not arr:\n        return None\n    \n    prod = 1\n    sum_magnitudes = 0\n    \n    for num in arr:\n        if num == 0:\n            prod = 0\n            break\n        prod *= num // abs(num)\n        sum_magnitudes += abs(num)\n    \n    return sum_magnitudes * prod\n```",
+        "usage": {
+          "input_tokens": 169,
+          "output_tokens": 84
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 22.648855600004026,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "prod_signs",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert True, \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate([1, 2, 2, -4]) == -9\n    assert candidate([0, 1]) == 0\n    assert candidate([1, 1, 1, 2, 3, -1, 1]) == -10\n    assert candidate([]) == None\n    assert candidate([2, 4,1, 2, -1, -1, 9]) == 20\n    assert candidate([-1, 1, -1, 1]) == 4\n    assert candidate([-1, 1, 1, 1]) == -4\n    assert candidate([-1, 1, 1, 0]) == 0\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True, \"This prints if this assert fails 2 (also good for debugging!)\"\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/13",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef greatest_common_divisor(a: int, b: int) -> int:\n    while b:\n        a, b = b, a % b\n    return a\n```",
+        "usage": {
+          "input_tokens": 119,
+          "output_tokens": 40
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 21.469734099999187,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "greatest_common_divisor",
+        "test": "\n\nMETADATA = {\n    'author': 'jt',\n    'dataset': 'test'\n}\n\n\ndef check(candidate):\n    assert candidate(3, 7) == 1\n    assert candidate(10, 15) == 5\n    assert candidate(49, 14) == 7\n    assert candidate(144, 60) == 12\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/131",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef digits(n):\n    product = 1\n    has_odd = False\n    while n > 0:\n        digit = n % 10\n        if digit % 2 != 0:\n            product *= digit\n            has_odd = True\n        n //= 10\n    return product if has_odd else 0\n```",
+        "usage": {
+          "input_tokens": 121,
+          "output_tokens": 75
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 23.05751869999949,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "digits",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(5) == 5\n    assert candidate(54) == 5\n    assert candidate(120) ==1\n    assert candidate(5014) == 5\n    assert candidate(98765) == 315\n    assert candidate(5576543) == 2625\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(2468) == 0\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/140",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef fix_spaces(text):\n    result = []\n    space_count = 0\n    for char in text:\n        if char == ' ':\n            space_count += 1\n        else:\n            if space_count > 2:\n                result.append('-')\n            elif space_count > 0:\n                result.extend(['_'] * space_count)\n            result.append(char)\n            space_count = 0\n    if space_count > 2:\n        result.append('-')\n    elif space_count > 0:\n        result.extend(['_'] * space_count)\n    return ''.join(result)\n```",
+        "usage": {
+          "input_tokens": 153,
+          "output_tokens": 124
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 18.983958700002404,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "fix_spaces",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(\"Example\") == \"Example\", \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate(\"Mudasir Hanif \") == \"Mudasir_Hanif_\", \"This prints if this assert fails 2 (good for debugging!)\"\n    assert candidate(\"Yellow Yellow  Dirty  Fellow\") == \"Yellow_Yellow__Dirty__Fellow\", \"This prints if this assert fails 3 (good for debugging!)\"\n    \n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(\"Exa   mple\") == \"Exa-mple\", \"This prints if this assert fails 4 (good for debugging!)\"\n    assert candidate(\"   Exa 1 2 2 mple\") == \"-Exa_1_2_2_mple\", \"This prints if this assert fails 4 (good for debugging!)\"\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/147",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nfrom typing import List\n\ndef get_max_triples(n: int) -> int:\n    a = [i * i - i + 1 for i in range(1, n + 1)]\n    count = 0\n    for i in range(n):\n        for j in range(i + 1, n):\n            for k in range(j + 1, n):\n                if (a[i] + a[j] + a[k]) % 3 == 0:\n                    count += 1\n    return count\n```",
+        "usage": {
+          "input_tokens": 215,
+          "output_tokens": 114
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 20.859510399997816,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "get_max_triples",
+        "test": "def check(candidate):\n\n    assert candidate(5) == 1\n    assert candidate(6) == 4\n    assert candidate(10) == 36\n    assert candidate(100) == 53361\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/15",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef string_sequence(n: int) -> str:\n    return ' '.join(map(str, range(n + 1)))\n```",
+        "usage": {
+          "input_tokens": 115,
+          "output_tokens": 29
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 20.181516299999203,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "string_sequence",
+        "test": "\n\nMETADATA = {\n    'author': 'jt',\n    'dataset': 'test'\n}\n\n\ndef check(candidate):\n    assert candidate(0) == '0'\n    assert candidate(3) == '0 1 2 3'\n    assert candidate(10) == '0 1 2 3 4 5 6 7 8 9 10'\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/151",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef double_the_difference(lst):\n    return sum(x**2 for x in lst if isinstance(x, int) and x > 0 and x % 2 != 0)\n```",
+        "usage": {
+          "input_tokens": 186,
+          "output_tokens": 41
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 18.317538700001023,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "double_the_difference",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate([]) == 0 , \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate([5, 4]) == 25 , \"This prints if this assert fails 2 (good for debugging!)\"\n    assert candidate([0.1, 0.2, 0.3]) == 0 , \"This prints if this assert fails 3 (good for debugging!)\"\n    assert candidate([-10, -20, -30]) == 0 , \"This prints if this assert fails 4 (good for debugging!)\"\n\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate([-1, -2, 8]) == 0, \"This prints if this assert fails 5 (also good for debugging!)\"\n    assert candidate([0.2, 3, 5]) == 34, \"This prints if this assert fails 6 (also good for debugging!)\"\n    lst = list(range(-99, 100, 2))\n    odd_sum = sum([i**2 for i in lst if i%2!=0 and i > 0])\n    assert candidate(lst) == odd_sum , \"This prints if this assert fails 7 (good for debugging!)\"\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/157",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nfrom math import sqrt\n\ndef right_angle_triangle(a, b, c):\n    sides = sorted([a, b, c])\n    return sides[2]**2 == sides[0]**2 + sides[1]**2\n```",
+        "usage": {
+          "input_tokens": 156,
+          "output_tokens": 51
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 13.744149699996342,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "right_angle_triangle",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(3, 4, 5) == True, \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate(1, 2, 3) == False\n    assert candidate(10, 6, 8) == True\n    assert candidate(2, 2, 2) == False\n    assert candidate(7, 24, 25) == True\n    assert candidate(10, 5, 7) == False\n    assert candidate(5, 12, 13) == True\n    assert candidate(15, 8, 17) == True\n    assert candidate(48, 55, 73) == True\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(1, 1, 1) == False, \"This prints if this assert fails 2 (also good for debugging!)\"\n    assert candidate(2, 2, 10) == False\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/158",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef find_max(words):\n    max_unique_count = 0\n    max_word = \"\"\n    for word in words:\n        unique_chars = set(word)\n        unique_count = len(unique_chars)\n        if unique_count > max_unique_count or (unique_count == max_unique_count and word < max_word):\n            max_unique_count = unique_count\n            max_word = word\n    return max_word\n```",
+        "usage": {
+          "input_tokens": 167,
+          "output_tokens": 85
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 11.587158800000907,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "find_max",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert (candidate([\"name\", \"of\", \"string\"]) == \"string\"), \"t1\"\n    assert (candidate([\"name\", \"enam\", \"game\"]) == \"enam\"), 't2'\n    assert (candidate([\"aaaaaaa\", \"bb\", \"cc\"]) == \"aaaaaaa\"), 't3'\n    assert (candidate([\"abc\", \"cba\"]) == \"abc\"), 't4'\n    assert (candidate([\"play\", \"this\", \"game\", \"of\",\"footbott\"]) == \"footbott\"), 't5'\n    assert (candidate([\"we\", \"are\", \"gonna\", \"rock\"]) == \"gonna\"), 't6'\n    assert (candidate([\"we\", \"are\", \"a\", \"mad\", \"nation\"]) == \"nation\"), 't7'\n    assert (candidate([\"this\", \"is\", \"a\", \"prrk\"]) == \"this\"), 't8'\n\n    # Check some edge cases that are easy to work out by hand.\n    assert (candidate([\"b\"]) == \"b\"), 't9'\n    assert (candidate([\"play\", \"play\", \"play\"]) == \"play\"), 't10'\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/159",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef eat(number, need, remaining):\n    if need <= remaining:\n        return [number + need, remaining - need]\n    else:\n        return [number + remaining, 0]\n```",
+        "usage": {
+          "input_tokens": 337,
+          "output_tokens": 43
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 12.476286199998867,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "eat",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert True, \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate(5, 6, 10) == [11, 4], \"Error\"\n    assert candidate(4, 8, 9) == [12, 1], \"Error\"\n    assert candidate(1, 10, 10) == [11, 0], \"Error\"\n    assert candidate(2, 11, 5) == [7, 0], \"Error\"\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True, \"This prints if this assert fails 2 (also good for debugging!)\"\n    assert candidate(4, 5, 7) == [9, 2], \"Error\"\n    assert candidate(4, 5, 1) == [5, 0], \"Error\"\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/161",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef solve(s):\n    has_letters = any(c.isalpha() for c in s)\n    if has_letters:\n        return ''.join(c.swapcase() if c.isalpha() else c for c in s)\n    else:\n        return s[::-1]\n```",
+        "usage": {
+          "input_tokens": 158,
+          "output_tokens": 57
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 13.41658159999497,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "solve",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(\"AsDf\") == \"aSdF\"\n    assert candidate(\"1234\") == \"4321\"\n    assert candidate(\"ab\") == \"AB\"\n    assert candidate(\"#a@C\") == \"#A@c\"\n    assert candidate(\"#AsdfW^45\") == \"#aSDFw^45\"\n    assert candidate(\"#6@2\") == \"2@6#\"\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(\"#$a^D\") == \"#$A^d\"\n    assert candidate(\"#ccc\") == \"#CCC\"\n\n    # Don't remove this line:\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/18",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef how_many_times(string: str, substring: str) -> int:\n    count = 0\n    start = 0\n    while start <= len(string) - len(substring):\n        if string[start:start + len(substring)] == substring:\n            count += 1\n        start += 1\n    return count\n```",
+        "usage": {
+          "input_tokens": 135,
+          "output_tokens": 73
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 14.30597090000083,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "how_many_times",
+        "test": "\n\nMETADATA = {\n    'author': 'jt',\n    'dataset': 'test'\n}\n\n\ndef check(candidate):\n    assert candidate('', 'x') == 0\n    assert candidate('xyxyxyx', 'x') == 4\n    assert candidate('cacacacac', 'cac') == 4\n    assert candidate('john doe', 'john') == 1\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/19",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nfrom typing import List\n\n\ndef sort_numbers(numbers: str) -> str:\n    \"\"\" Input is a space-delimited string of numberals from 'zero' to 'nine'.\n    Valid choices are 'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight' and 'nine'.\n    Return the string with numbers sorted from smallest to largest\n    >>> sort_numbers('three one five')\n    'one three five'\n    \"\"\"\n    num_map = {\n        'zero': 0,\n        'one': 1,\n        'two': 2,\n        'three': 3,\n        'four': 4,\n        'five': 5,\n        'six': 6,\n        'seven': 7,\n        'eight': 8,\n        'nine': 9\n    }\n    sorted_numbers = sorted(numbers.split(), key=lambda x: num_map[x])\n    return ' '.join(sorted_numbers)\n```",
+        "usage": {
+          "input_tokens": 152,
+          "output_tokens": 205
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 20.444401599997946,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "sort_numbers",
+        "test": "\n\nMETADATA = {\n    'author': 'jt',\n    'dataset': 'test'\n}\n\n\ndef check(candidate):\n    assert candidate('') == ''\n    assert candidate('three') == 'three'\n    assert candidate('three five nine') == 'three five nine'\n    assert candidate('five zero four seven nine eight') == 'zero four five seven eight nine'\n    assert candidate('six five four three two one zero') == 'zero one two three four five six'\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/33",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef sort_third(l: list):\n    # Extract elements at indices divisible by three\n    third_elements = [l[i] for i in range(len(l)) if i % 3 == 0]\n    # Sort the extracted elements\n    third_elements.sort()\n    # Create a new list to store the result\n    result = l[:]\n    # Replace elements at indices divisible by three with sorted values\n    for i, value in enumerate(third_elements):\n        result[i * 3] = value\n    return result\n```",
+        "usage": {
+          "input_tokens": 197,
+          "output_tokens": 112
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 23.982330000006186,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "sort_third",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    assert tuple(candidate([1, 2, 3])) == tuple(sort_third([1, 2, 3]))\n    assert tuple(candidate([5, 3, -5, 2, -3, 3, 9, 0, 123, 1, -10])) == tuple(sort_third([5, 3, -5, 2, -3, 3, 9, 0, 123, 1, -10]))\n    assert tuple(candidate([5, 8, -12, 4, 23, 2, 3, 11, 12, -10])) == tuple(sort_third([5, 8, -12, 4, 23, 2, 3, 11, 12, -10]))\n    assert tuple(candidate([5, 6, 3, 4, 8, 9, 2])) == tuple([2, 6, 3, 4, 8, 9, 5])\n    assert tuple(candidate([5, 8, 3, 4, 6, 9, 2])) == tuple([2, 8, 3, 4, 6, 9, 5])\n    assert tuple(candidate([5, 6, 9, 4, 8, 3, 2])) == tuple([2, 6, 9, 4, 8, 3, 5])\n    assert tuple(candidate([5, 6, 3, 4, 8, 9, 2, 1])) == tuple([2, 6, 3, 4, 8, 9, 5, 1])\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/35",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nfrom typing import *\nfrom collections import *\n\ndef max_element(l: list):\n    \"\"\"Return maximum element in the list.\n    >>> max_element([1, 2, 3])\n    3\n    >>> max_element([5, 3, -5, 2, -3, 3, 9, 0, 123, 1, -10])\n    123\n    \"\"\"\n    return max(l)\n```",
+        "usage": {
+          "input_tokens": 134,
+          "output_tokens": 99
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 25.656195299998217,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "max_element",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    assert candidate([1, 2, 3]) == 3\n    assert candidate([5, 3, -5, 2, -3, 3, 9, 0, 124, 1, -10]) == 124\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/5",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nfrom typing import List\n\n\ndef intersperse(numbers: List[int], delimeter: int) -> List[int]:\n    \"\"\" Insert a number 'delimeter' between every two consecutive elements of input list `numbers'\n    >>> intersperse([], 4)\n    []\n    >>> intersperse([1, 2, 3], 4)\n    [1, 4, 2, 4, 3]\n    \"\"\"\n    if not numbers:\n        return []\n    \n    result = [numbers[0]]\n    for num in numbers[1:]:\n        result.extend([delimeter, num])\n    \n    return result\n```",
+        "usage": {
+          "input_tokens": 139,
+          "output_tokens": 130
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 28.591657299999497,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "intersperse",
+        "test": "\n\nMETADATA = {\n    'author': 'jt',\n    'dataset': 'test'\n}\n\n\ndef check(candidate):\n    assert candidate([], 7) == []\n    assert candidate([5, 6, 3, 2], 8) == [5, 8, 6, 8, 3, 8, 2]\n    assert candidate([2, 2, 2], 2) == [2, 2, 2, 2, 2]\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/50",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef decode_shift(s: str):\n    \"\"\"\n    takes as input string encoded with encode_shift function. Returns decoded string.\n    \"\"\"\n    return \"\".join([chr(((ord(ch) - 5 - ord(\"a\")) % 26) + ord(\"a\")) for ch in s])\n```",
+        "usage": {
+          "input_tokens": 138,
+          "output_tokens": 64
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 0.0,
+          "passed": false,
+          "rationale": "NameError: name 'encode_shift' is not defined. Did you mean: 'decode_shift'?",
+          "details": {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "Traceback (most recent call last):\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-rj5v0rdc\\candidate.py\", line 40, in <module>\n    check(decode_shift)\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-rj5v0rdc\\candidate.py\", line 35, in check\n    encoded_str = encode_shift(str)\n                  ^^^^^^^^^^^^\nNameError: name 'encode_shift' is not defined. Did you mean: 'decode_shift'?"
+          }
+        }
+      ],
+      "latency_s": 21.01072920000297,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "decode_shift",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    from random import randint, choice\n    import copy\n    import string\n\n    letters = string.ascii_lowercase\n    for _ in range(100):\n        str = ''.join(choice(letters) for i in range(randint(10, 20)))\n        encoded_str = encode_shift(str)\n        assert candidate(copy.deepcopy(encoded_str)) == str\n\n"
+      },
+      "score": 0.0,
+      "passed": false
+    },
+    {
+      "task_id": "HumanEval/51",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nimport re\n\ndef remove_vowels(text):\n    \"\"\"\n    remove_vowels is a function that takes string and returns string without vowels.\n    >>> remove_vowels('')\n    ''\n    >>> remove_vowels(\"abcdef\\nghijklm\")\n    'bcdf\\nghjklm'\n    >>> remove_vowels('abcdef')\n    'bcdf'\n    >>> remove_vowels('aaaaa')\n    ''\n    >>> remove_vowels('aaBAA')\n    'B'\n    >>> remove_vowels('zbcd')\n    'zbcd'\n    \"\"\"\n    return re.sub(r'[aeiouAEIOU]', '', text)\n```",
+        "usage": {
+          "input_tokens": 169,
+          "output_tokens": 139
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 21.897262799997407,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "remove_vowels",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    assert candidate('') == ''\n    assert candidate(\"abcdef\\nghijklm\") == 'bcdf\\nghjklm'\n    assert candidate('fedcba') == 'fdcb'\n    assert candidate('eeeee') == ''\n    assert candidate('acBAA') == 'cB'\n    assert candidate('EcBOO') == 'cB'\n    assert candidate('ybcd') == 'ybcd'\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/55",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef fib(n: int) -> int:\n    if n <= 0:\n        return 0\n    elif n == 1:\n        return 1\n    else:\n        a, b = 0, 1\n        for _ in range(2, n + 1):\n            a, b = b, a + b\n        return b\n```",
+        "usage": {
+          "input_tokens": 102,
+          "output_tokens": 80
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 20.792060499996296,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "fib",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    assert candidate(10) == 55\n    assert candidate(1) == 1\n    assert candidate(8) == 21\n    assert candidate(11) == 89\n    assert candidate(12) == 144\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/63",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef fibfib(n: int):\n    if n == 0 or n == 1:\n        return 0\n    elif n == 2:\n        return 1\n    else:\n        a, b, c = 0, 0, 1\n        for _ in range(3, n + 1):\n            a, b, c = b, c, a + b + c\n        return c\n```",
+        "usage": {
+          "input_tokens": 197,
+          "output_tokens": 94
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 18.384916599999997,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "fibfib",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    assert candidate(2) == 1\n    assert candidate(1) == 0\n    assert candidate(5) == 4\n    assert candidate(8) == 24\n    assert candidate(10) == 81\n    assert candidate(12) == 274\n    assert candidate(14) == 927\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/74",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef total_match(lst1, lst2):\n    total_chars_lst1 = sum(len(s) for s in lst1)\n    total_chars_lst2 = sum(len(s) for s in lst2)\n    \n    if total_chars_lst1 < total_chars_lst2:\n        return lst1\n    elif total_chars_lst2 < total_chars_lst1:\n        return lst2\n    else:\n        return lst1\n```",
+        "usage": {
+          "input_tokens": 240,
+          "output_tokens": 89
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 19.242025899999135,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "total_match",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert True, \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate([], []) == []\n    assert candidate(['hi', 'admin'], ['hi', 'hi']) == ['hi', 'hi']\n    assert candidate(['hi', 'admin'], ['hi', 'hi', 'admin', 'project']) == ['hi', 'admin']\n    assert candidate(['4'], ['1', '2', '3', '4', '5']) == ['4']\n    assert candidate(['hi', 'admin'], ['hI', 'Hi']) == ['hI', 'Hi']\n    assert candidate(['hi', 'admin'], ['hI', 'hi', 'hi']) == ['hI', 'hi', 'hi']\n    assert candidate(['hi', 'admin'], ['hI', 'hi', 'hii']) == ['hi', 'admin']\n\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True, \"This prints if this assert fails 2 (also good for debugging!)\"\n    assert candidate([], ['this']) == []\n    assert candidate(['this'], []) == []\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/87",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef get_row(lst, x):\n    result = []\n    for i, row in enumerate(lst):\n        for j, value in enumerate(row):\n            if value == x:\n                result.append((i, j))\n    result.sort(key=lambda t: (t[0], -t[1]))\n    return result\n```",
+        "usage": {
+          "input_tokens": 306,
+          "output_tokens": 69
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 15.786159399998724,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "get_row",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate([\n        [1,2,3,4,5,6],\n        [1,2,3,4,1,6],\n        [1,2,3,4,5,1]\n    ], 1) == [(0, 0), (1, 4), (1, 0), (2, 5), (2, 0)]\n    assert candidate([\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6]\n    ], 2) == [(0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1)]\n    assert candidate([\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6],\n        [1,1,3,4,5,6],\n        [1,2,1,4,5,6],\n        [1,2,3,1,5,6],\n        [1,2,3,4,1,6],\n        [1,2,3,4,5,1]\n    ], 1) == [(0, 0), (1, 0), (2, 1), (2, 0), (3, 2), (3, 0), (4, 3), (4, 0), (5, 4), (5, 0), (6, 5), (6, 0)]\n    assert candidate([], 1) == []\n    assert candidate([[1]], 2) == []\n    assert candidate([[], [1], [1, 2, 3]], 3) == [(2, 2)]\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/95",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef check_dict_case(dict):\n    if not dict:\n        return False\n\n    all_lower = all(key.islower() for key in dict)\n    all_upper = all(key.isupper() for key in dict)\n\n    return all_lower or all_upper\n```",
+        "usage": {
+          "input_tokens": 220,
+          "output_tokens": 56
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 0.0,
+          "passed": false,
+          "rationale": "AttributeError: 'int' object has no attribute 'islower'",
+          "details": {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "Traceback (most recent call last):\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-9thluse9\\candidate.py\", line 41, in <module>\n    check(check_dict_case)\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-9thluse9\\candidate.py\", line 30, in check\n    assert candidate({\"p\":\"pineapple\", 5:\"banana\", \"a\":\"apple\"}) == False, \"Third test error: \" + str(candidate({\"p\":\"pineapple\", 5:\"banana\", \"a\":\"apple\"}))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-9thluse9\\candidate.py\", line 20, in check_dict_case\n    all_lower = all(key.islower() for key in dict)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-9thluse9\\candidate.py\", line 20, in <genexpr>\n    all_lower = all(key.islower() for key in dict)\n                    ^^^^^^^^^^^\nAttributeError: 'int' object has no attribute 'islower'"
+          }
+        }
+      ],
+      "latency_s": 14.560958899994148,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "check_dict_case",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate({\"p\":\"pineapple\", \"b\":\"banana\"}) == True, \"First test error: \" + str(candidate({\"p\":\"pineapple\", \"b\":\"banana\"}))\n    assert candidate({\"p\":\"pineapple\", \"A\":\"banana\", \"B\":\"banana\"}) == False, \"Second test error: \" + str(candidate({\"p\":\"pineapple\", \"A\":\"banana\", \"B\":\"banana\"}))\n    assert candidate({\"p\":\"pineapple\", 5:\"banana\", \"a\":\"apple\"}) == False, \"Third test error: \" + str(candidate({\"p\":\"pineapple\", 5:\"banana\", \"a\":\"apple\"}))\n    assert candidate({\"Name\":\"John\", \"Age\":\"36\", \"City\":\"Houston\"}) == False, \"Fourth test error: \" + str(candidate({\"Name\":\"John\", \"Age\":\"36\", \"City\":\"Houston\"}))\n    assert candidate({\"STATE\":\"NC\", \"ZIP\":\"12345\" }) == True, \"Fifth test error: \" + str(candidate({\"STATE\":\"NC\", \"ZIP\":\"12345\" }))      \n    assert candidate({\"fruit\":\"Orange\", \"taste\":\"Sweet\" }) == True, \"Fourth test error: \" + str(candidate({\"fruit\":\"Orange\", \"taste\":\"Sweet\" }))      \n\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate({}) == False, \"1st edge test error: \" + str(candidate({}))\n\n"
+      },
+      "score": 0.0,
+      "passed": false
+    },
+    {
+      "task_id": "HumanEval/96",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef count_up_to(n):\n    def is_prime(num):\n        if num <= 1:\n            return False\n        for i in range(2, int(num**0.5) + 1):\n            if num % i == 0:\n                return False\n        return True\n\n    return [num for num in range(2, n) if is_prime(num)]\n```",
+        "usage": {
+          "input_tokens": 202,
+          "output_tokens": 82
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 14.026495100006287,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "count_up_to",
+        "test": "def check(candidate):\n\n    assert candidate(5) == [2,3]\n    assert candidate(6) == [2,3,5]\n    assert candidate(7) == [2,3,5]\n    assert candidate(10) == [2,3,5,7]\n    assert candidate(0) == []\n    assert candidate(22) == [2,3,5,7,11,13,17,19]\n    assert candidate(1) == []\n    assert candidate(18) == [2,3,5,7,11,13,17]\n    assert candidate(47) == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43]\n    assert candidate(101) == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97]\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/97",
+      "trial": 0,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef multiply(a, b):\n    return (a % 10) * (b % 10)\n```",
+        "usage": {
+          "input_tokens": 160,
+          "output_tokens": 28
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 11.073617399997602,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "multiply",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(148, 412) == 16, \"First test error: \" + str(candidate(148, 412))                    \n    assert candidate(19, 28) == 72, \"Second test error: \" + str(candidate(19, 28))           \n    assert candidate(2020, 1851) == 0, \"Third test error: \" + str(candidate(2020, 1851))\n    assert candidate(14,-15) == 20, \"Fourth test error: \" + str(candidate(14,-15))      \n    assert candidate(76, 67) == 42, \"Fifth test error: \" + str(candidate(76, 67))      \n    assert candidate(17, 27) == 49, \"Sixth test error: \" + str(candidate(17, 27))      \n\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(0, 1) == 0, \"1st edge test error: \" + str(candidate(0, 1))\n    assert candidate(0, 0) == 0, \"2nd edge test error: \" + str(candidate(0, 0))\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/100",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef make_a_pile(n):\n    pile = []\n    current_stones = n\n    for _ in range(n):\n        pile.append(current_stones)\n        current_stones += 2\n    return pile\n```",
+        "usage": {
+          "input_tokens": 179,
+          "output_tokens": 49
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 10.086390700002084,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "make_a_pile",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(3) == [3, 5, 7], \"Test 3\"\n    assert candidate(4) == [4,6,8,10], \"Test 4\"\n    assert candidate(5) == [5, 7, 9, 11, 13]\n    assert candidate(6) == [6, 8, 10, 12, 14, 16]\n    assert candidate(8) == [8, 10, 12, 14, 16, 18, 20, 22]\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True, \"This prints if this assert fails 2 (also good for debugging!)\"\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/104",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef unique_digits(x):\n    def has_even_digit(n):\n        return any(int(digit) % 2 == 0 for digit in str(n))\n    \n    return sorted([num for num in x if not has_even_digit(num)])\n```",
+        "usage": {
+          "input_tokens": 162,
+          "output_tokens": 53
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 9.818370399996638,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "unique_digits",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate([15, 33, 1422, 1]) == [1, 15, 33]\n    assert candidate([152, 323, 1422, 10]) == []\n    assert candidate([12345, 2033, 111, 151]) == [111, 151]\n    assert candidate([135, 103, 31]) == [31, 135]\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/114",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef minSubArraySum(nums):\n    min_sum = float('inf')\n    current_sum = 0\n    for num in nums:\n        current_sum += num\n        if current_sum < min_sum:\n            min_sum = current_sum\n        if current_sum > 0:\n            current_sum = 0\n    return min_sum\n```",
+        "usage": {
+          "input_tokens": 135,
+          "output_tokens": 74
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 9.39922949999891,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "minSubArraySum",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate([2, 3, 4, 1, 2, 4]) == 1, \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate([-1, -2, -3]) == -6\n    assert candidate([-1, -2, -3, 2, -10]) == -14\n    assert candidate([-9999999999999999]) == -9999999999999999\n    assert candidate([0, 10, 20, 1000000]) == 0\n    assert candidate([-1, -2, -3, 10, -5]) == -6\n    assert candidate([100, -1, -2, -3, 10, -5]) == -6\n    assert candidate([10, 11, 13, 8, 3, 4]) == 3\n    assert candidate([100, -33, 32, -1, 0, -2]) == -33\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate([-10]) == -10, \"This prints if this assert fails 2 (also good for debugging!)\"\n    assert candidate([7]) == 7\n    assert candidate([1, -1]) == -1\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/117",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef select_words(s, n):\n    vowels = \"aeiouAEIOU\"\n    words = s.split()\n    result = []\n    \n    for word in words:\n        consonants = sum(1 for char in word if char.isalpha() and char not in vowels)\n        if consonants == n:\n            result.append(word)\n    \n    return result\n```",
+        "usage": {
+          "input_tokens": 228,
+          "output_tokens": 78
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 11.799345600004017,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "select_words",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(\"Mary had a little lamb\", 4) == [\"little\"], \"First test error: \" + str(candidate(\"Mary had a little lamb\", 4))      \n    assert candidate(\"Mary had a little lamb\", 3) == [\"Mary\", \"lamb\"], \"Second test error: \" + str(candidate(\"Mary had a little lamb\", 3))  \n    assert candidate(\"simple white space\", 2) == [], \"Third test error: \" + str(candidate(\"simple white space\", 2))      \n    assert candidate(\"Hello world\", 4) == [\"world\"], \"Fourth test error: \" + str(candidate(\"Hello world\", 4))  \n    assert candidate(\"Uncle sam\", 3) == [\"Uncle\"], \"Fifth test error: \" + str(candidate(\"Uncle sam\", 3))\n\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(\"\", 4) == [], \"1st edge test error: \" + str(candidate(\"\", 4))\n    assert candidate(\"a b c d e f\", 1) == [\"b\", \"c\", \"d\", \"f\"], \"2nd edge test error: \" + str(candidate(\"a b c d e f\", 1))\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/127",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef intersection(interval1, interval2):\n    start_max = max(interval1[0], interval2[0])\n    end_min = min(interval1[1], interval2[1])\n    \n    if start_max > end_min:\n        return \"NO\"\n    \n    intersection_length = end_min - start_max + 1\n    \n    if intersection_length <= 1:\n        return \"NO\"\n    \n    def is_prime(n):\n        if n <= 1:\n            return False\n        if n <= 3:\n            return True\n        if n % 2 == 0 or n % 3 == 0:\n            return False\n        i = 5\n        while i * i <= n:\n            if n % i == 0 or n % (i + 2) == 0:\n                return False\n            i += 6\n        return True\n    \n    return \"YES\" if is_prime(intersection_length) else \"NO\"\n```",
+        "usage": {
+          "input_tokens": 301,
+          "output_tokens": 200
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 0.0,
+          "passed": false,
+          "rationale": "AssertionError",
+          "details": {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "Traceback (most recent call last):\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-l8a540_6\\candidate.py\", line 60, in <module>\n    check(intersection)\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-l8a540_6\\candidate.py\", line 48, in check\n    assert candidate((-1, 1), (0, 4)) == \"NO\"\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+          }
+        }
+      ],
+      "latency_s": 20.05543430000398,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "intersection",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate((1, 2), (2, 3)) == \"NO\"\n    assert candidate((-1, 1), (0, 4)) == \"NO\"\n    assert candidate((-3, -1), (-5, 5)) == \"YES\"\n    assert candidate((-2, 2), (-4, 0)) == \"YES\"\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate((-11, 2), (-1, -1)) == \"NO\"\n    assert candidate((1, 2), (3, 5)) == \"NO\"\n    assert candidate((1, 2), (1, 2)) == \"NO\"\n    assert candidate((-2, -2), (-3, -2)) == \"NO\"\n\n"
+      },
+      "score": 0.0,
+      "passed": false
+    },
+    {
+      "task_id": "HumanEval/128",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef prod_signs(arr):\n    if not arr:\n        return None\n    \n    prod = 1\n    sum_magnitudes = 0\n    \n    for num in arr:\n        if num == 0:\n            prod = 0\n            break\n        prod *= num // abs(num)\n        sum_magnitudes += abs(num)\n    \n    return sum_magnitudes * prod\n```",
+        "usage": {
+          "input_tokens": 169,
+          "output_tokens": 84
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 22.09367800000473,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "prod_signs",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert True, \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate([1, 2, 2, -4]) == -9\n    assert candidate([0, 1]) == 0\n    assert candidate([1, 1, 1, 2, 3, -1, 1]) == -10\n    assert candidate([]) == None\n    assert candidate([2, 4,1, 2, -1, -1, 9]) == 20\n    assert candidate([-1, 1, -1, 1]) == 4\n    assert candidate([-1, 1, 1, 1]) == -4\n    assert candidate([-1, 1, 1, 0]) == 0\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True, \"This prints if this assert fails 2 (also good for debugging!)\"\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/13",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef greatest_common_divisor(a: int, b: int) -> int:\n    while b:\n        a, b = b, a % b\n    return a\n```",
+        "usage": {
+          "input_tokens": 119,
+          "output_tokens": 40
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 20.771724700003688,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "greatest_common_divisor",
+        "test": "\n\nMETADATA = {\n    'author': 'jt',\n    'dataset': 'test'\n}\n\n\ndef check(candidate):\n    assert candidate(3, 7) == 1\n    assert candidate(10, 15) == 5\n    assert candidate(49, 14) == 7\n    assert candidate(144, 60) == 12\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/131",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef digits(n):\n    product = 1\n    has_odd = False\n    while n > 0:\n        digit = n % 10\n        if digit % 2 != 0:\n            product *= digit\n            has_odd = True\n        n //= 10\n    return product if has_odd else 0\n```",
+        "usage": {
+          "input_tokens": 121,
+          "output_tokens": 75
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 20.78894130000117,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "digits",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(5) == 5\n    assert candidate(54) == 5\n    assert candidate(120) ==1\n    assert candidate(5014) == 5\n    assert candidate(98765) == 315\n    assert candidate(5576543) == 2625\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(2468) == 0\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/140",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef fix_spaces(text):\n    result = []\n    space_count = 0\n    for char in text:\n        if char == ' ':\n            space_count += 1\n        else:\n            if space_count > 2:\n                result.append('-')\n            elif space_count > 0:\n                result.extend(['_'] * space_count)\n            result.append(char)\n            space_count = 0\n    if space_count > 2:\n        result.append('-')\n    elif space_count > 0:\n        result.extend(['_'] * space_count)\n    return ''.join(result)\n```",
+        "usage": {
+          "input_tokens": 153,
+          "output_tokens": 124
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 16.307751300002565,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "fix_spaces",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(\"Example\") == \"Example\", \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate(\"Mudasir Hanif \") == \"Mudasir_Hanif_\", \"This prints if this assert fails 2 (good for debugging!)\"\n    assert candidate(\"Yellow Yellow  Dirty  Fellow\") == \"Yellow_Yellow__Dirty__Fellow\", \"This prints if this assert fails 3 (good for debugging!)\"\n    \n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(\"Exa   mple\") == \"Exa-mple\", \"This prints if this assert fails 4 (good for debugging!)\"\n    assert candidate(\"   Exa 1 2 2 mple\") == \"-Exa_1_2_2_mple\", \"This prints if this assert fails 4 (good for debugging!)\"\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/147",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nfrom typing import List\n\ndef get_max_triples(n: int) -> int:\n    a = [i * i - i + 1 for i in range(1, n + 1)]\n    count = 0\n    for i in range(n):\n        for j in range(i + 1, n):\n            for k in range(j + 1, n):\n                if (a[i] + a[j] + a[k]) % 3 == 0:\n                    count += 1\n    return count\n```",
+        "usage": {
+          "input_tokens": 215,
+          "output_tokens": 114
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 17.62704830000439,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "get_max_triples",
+        "test": "def check(candidate):\n\n    assert candidate(5) == 1\n    assert candidate(6) == 4\n    assert candidate(10) == 36\n    assert candidate(100) == 53361\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/15",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef string_sequence(n: int) -> str:\n    return ' '.join(map(str, range(n + 1)))\n```",
+        "usage": {
+          "input_tokens": 115,
+          "output_tokens": 29
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 16.838136700003815,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "string_sequence",
+        "test": "\n\nMETADATA = {\n    'author': 'jt',\n    'dataset': 'test'\n}\n\n\ndef check(candidate):\n    assert candidate(0) == '0'\n    assert candidate(3) == '0 1 2 3'\n    assert candidate(10) == '0 1 2 3 4 5 6 7 8 9 10'\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/151",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef double_the_difference(lst):\n    return sum(x**2 for x in lst if isinstance(x, int) and x > 0 and x % 2 != 0)\n```",
+        "usage": {
+          "input_tokens": 186,
+          "output_tokens": 41
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 15.143692400000873,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "double_the_difference",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate([]) == 0 , \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate([5, 4]) == 25 , \"This prints if this assert fails 2 (good for debugging!)\"\n    assert candidate([0.1, 0.2, 0.3]) == 0 , \"This prints if this assert fails 3 (good for debugging!)\"\n    assert candidate([-10, -20, -30]) == 0 , \"This prints if this assert fails 4 (good for debugging!)\"\n\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate([-1, -2, 8]) == 0, \"This prints if this assert fails 5 (also good for debugging!)\"\n    assert candidate([0.2, 3, 5]) == 34, \"This prints if this assert fails 6 (also good for debugging!)\"\n    lst = list(range(-99, 100, 2))\n    odd_sum = sum([i**2 for i in lst if i%2!=0 and i > 0])\n    assert candidate(lst) == odd_sum , \"This prints if this assert fails 7 (good for debugging!)\"\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/157",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nfrom math import sqrt\n\ndef right_angle_triangle(a, b, c):\n    sides = sorted([a, b, c])\n    return sides[2]**2 == sides[0]**2 + sides[1]**2\n```",
+        "usage": {
+          "input_tokens": 156,
+          "output_tokens": 51
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 11.462107999999716,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "right_angle_triangle",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(3, 4, 5) == True, \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate(1, 2, 3) == False\n    assert candidate(10, 6, 8) == True\n    assert candidate(2, 2, 2) == False\n    assert candidate(7, 24, 25) == True\n    assert candidate(10, 5, 7) == False\n    assert candidate(5, 12, 13) == True\n    assert candidate(15, 8, 17) == True\n    assert candidate(48, 55, 73) == True\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(1, 1, 1) == False, \"This prints if this assert fails 2 (also good for debugging!)\"\n    assert candidate(2, 2, 10) == False\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/158",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef find_max(words):\n    max_unique_count = 0\n    max_word = \"\"\n    for word in words:\n        unique_chars = set(word)\n        unique_count = len(unique_chars)\n        if unique_count > max_unique_count or (unique_count == max_unique_count and word < max_word):\n            max_unique_count = unique_count\n            max_word = word\n    return max_word\n```",
+        "usage": {
+          "input_tokens": 167,
+          "output_tokens": 85
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 10.295324699996854,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "find_max",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert (candidate([\"name\", \"of\", \"string\"]) == \"string\"), \"t1\"\n    assert (candidate([\"name\", \"enam\", \"game\"]) == \"enam\"), 't2'\n    assert (candidate([\"aaaaaaa\", \"bb\", \"cc\"]) == \"aaaaaaa\"), 't3'\n    assert (candidate([\"abc\", \"cba\"]) == \"abc\"), 't4'\n    assert (candidate([\"play\", \"this\", \"game\", \"of\",\"footbott\"]) == \"footbott\"), 't5'\n    assert (candidate([\"we\", \"are\", \"gonna\", \"rock\"]) == \"gonna\"), 't6'\n    assert (candidate([\"we\", \"are\", \"a\", \"mad\", \"nation\"]) == \"nation\"), 't7'\n    assert (candidate([\"this\", \"is\", \"a\", \"prrk\"]) == \"this\"), 't8'\n\n    # Check some edge cases that are easy to work out by hand.\n    assert (candidate([\"b\"]) == \"b\"), 't9'\n    assert (candidate([\"play\", \"play\", \"play\"]) == \"play\"), 't10'\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/159",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef eat(number, need, remaining):\n    if need <= remaining:\n        return [number + need, remaining - need]\n    else:\n        return [number + remaining, 0]\n```",
+        "usage": {
+          "input_tokens": 337,
+          "output_tokens": 43
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 11.529463799997757,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "eat",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert True, \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate(5, 6, 10) == [11, 4], \"Error\"\n    assert candidate(4, 8, 9) == [12, 1], \"Error\"\n    assert candidate(1, 10, 10) == [11, 0], \"Error\"\n    assert candidate(2, 11, 5) == [7, 0], \"Error\"\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True, \"This prints if this assert fails 2 (also good for debugging!)\"\n    assert candidate(4, 5, 7) == [9, 2], \"Error\"\n    assert candidate(4, 5, 1) == [5, 0], \"Error\"\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/161",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef solve(s):\n    has_letters = any(c.isalpha() for c in s)\n    if has_letters:\n        return ''.join(c.swapcase() if c.isalpha() else c for c in s)\n    else:\n        return s[::-1]\n```",
+        "usage": {
+          "input_tokens": 158,
+          "output_tokens": 57
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 12.122041399998125,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "solve",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(\"AsDf\") == \"aSdF\"\n    assert candidate(\"1234\") == \"4321\"\n    assert candidate(\"ab\") == \"AB\"\n    assert candidate(\"#a@C\") == \"#A@c\"\n    assert candidate(\"#AsdfW^45\") == \"#aSDFw^45\"\n    assert candidate(\"#6@2\") == \"2@6#\"\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(\"#$a^D\") == \"#$A^d\"\n    assert candidate(\"#ccc\") == \"#CCC\"\n\n    # Don't remove this line:\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/18",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef how_many_times(string: str, substring: str) -> int:\n    count = 0\n    start = 0\n    while start <= len(string) - len(substring):\n        if string[start:start + len(substring)] == substring:\n            count += 1\n        start += 1\n    return count\n```",
+        "usage": {
+          "input_tokens": 135,
+          "output_tokens": 73
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 13.498535300001095,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "how_many_times",
+        "test": "\n\nMETADATA = {\n    'author': 'jt',\n    'dataset': 'test'\n}\n\n\ndef check(candidate):\n    assert candidate('', 'x') == 0\n    assert candidate('xyxyxyx', 'x') == 4\n    assert candidate('cacacacac', 'cac') == 4\n    assert candidate('john doe', 'john') == 1\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/19",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nfrom typing import List\n\n\ndef sort_numbers(numbers: str) -> str:\n    \"\"\" Input is a space-delimited string of numberals from 'zero' to 'nine'.\n    Valid choices are 'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight' and 'nine'.\n    Return the string with numbers sorted from smallest to largest\n    >>> sort_numbers('three one five')\n    'one three five'\n    \"\"\"\n    num_map = {\n        'zero': 0,\n        'one': 1,\n        'two': 2,\n        'three': 3,\n        'four': 4,\n        'five': 5,\n        'six': 6,\n        'seven': 7,\n        'eight': 8,\n        'nine': 9\n    }\n    sorted_numbers = sorted(numbers.split(), key=lambda x: num_map[x])\n    return ' '.join(sorted_numbers)\n```",
+        "usage": {
+          "input_tokens": 152,
+          "output_tokens": 205
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 19.037255399998685,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "sort_numbers",
+        "test": "\n\nMETADATA = {\n    'author': 'jt',\n    'dataset': 'test'\n}\n\n\ndef check(candidate):\n    assert candidate('') == ''\n    assert candidate('three') == 'three'\n    assert candidate('three five nine') == 'three five nine'\n    assert candidate('five zero four seven nine eight') == 'zero four five seven eight nine'\n    assert candidate('six five four three two one zero') == 'zero one two three four five six'\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/33",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef sort_third(l: list):\n    # Extract elements at indices divisible by three\n    third_elements = [l[i] for i in range(len(l)) if i % 3 == 0]\n    # Sort the extracted elements\n    third_elements.sort()\n    # Create a new list to store the result\n    result = l[:]\n    # Replace elements at indices divisible by three with sorted values\n    for i, value in enumerate(third_elements):\n        result[i * 3] = value\n    return result\n```",
+        "usage": {
+          "input_tokens": 197,
+          "output_tokens": 112
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 22.08952490000229,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "sort_third",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    assert tuple(candidate([1, 2, 3])) == tuple(sort_third([1, 2, 3]))\n    assert tuple(candidate([5, 3, -5, 2, -3, 3, 9, 0, 123, 1, -10])) == tuple(sort_third([5, 3, -5, 2, -3, 3, 9, 0, 123, 1, -10]))\n    assert tuple(candidate([5, 8, -12, 4, 23, 2, 3, 11, 12, -10])) == tuple(sort_third([5, 8, -12, 4, 23, 2, 3, 11, 12, -10]))\n    assert tuple(candidate([5, 6, 3, 4, 8, 9, 2])) == tuple([2, 6, 3, 4, 8, 9, 5])\n    assert tuple(candidate([5, 8, 3, 4, 6, 9, 2])) == tuple([2, 8, 3, 4, 6, 9, 5])\n    assert tuple(candidate([5, 6, 9, 4, 8, 3, 2])) == tuple([2, 6, 9, 4, 8, 3, 5])\n    assert tuple(candidate([5, 6, 3, 4, 8, 9, 2, 1])) == tuple([2, 6, 3, 4, 8, 9, 5, 1])\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/35",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nfrom typing import *\nfrom collections import *\n\ndef max_element(l: list):\n    \"\"\"Return maximum element in the list.\n    >>> max_element([1, 2, 3])\n    3\n    >>> max_element([5, 3, -5, 2, -3, 3, 9, 0, 123, 1, -10])\n    123\n    \"\"\"\n    return max(l)\n```",
+        "usage": {
+          "input_tokens": 134,
+          "output_tokens": 99
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 24.124693699995987,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "max_element",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    assert candidate([1, 2, 3]) == 3\n    assert candidate([5, 3, -5, 2, -3, 3, 9, 0, 124, 1, -10]) == 124\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/5",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nfrom typing import List\n\n\ndef intersperse(numbers: List[int], delimeter: int) -> List[int]:\n    \"\"\" Insert a number 'delimeter' between every two consecutive elements of input list `numbers'\n    >>> intersperse([], 4)\n    []\n    >>> intersperse([1, 2, 3], 4)\n    [1, 4, 2, 4, 3]\n    \"\"\"\n    if not numbers:\n        return []\n    \n    result = [numbers[0]]\n    for num in numbers[1:]:\n        result.extend([delimeter, num])\n    \n    return result\n```",
+        "usage": {
+          "input_tokens": 139,
+          "output_tokens": 130
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 26.650005700001202,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "intersperse",
+        "test": "\n\nMETADATA = {\n    'author': 'jt',\n    'dataset': 'test'\n}\n\n\ndef check(candidate):\n    assert candidate([], 7) == []\n    assert candidate([5, 6, 3, 2], 8) == [5, 8, 6, 8, 3, 8, 2]\n    assert candidate([2, 2, 2], 2) == [2, 2, 2, 2, 2]\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/50",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef decode_shift(s: str):\n    \"\"\"\n    takes as input string encoded with encode_shift function. Returns decoded string.\n    \"\"\"\n    return \"\".join([chr(((ord(ch) - 5 - ord(\"a\")) % 26) + ord(\"a\")) for ch in s])\n```",
+        "usage": {
+          "input_tokens": 138,
+          "output_tokens": 64
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 0.0,
+          "passed": false,
+          "rationale": "NameError: name 'encode_shift' is not defined. Did you mean: 'decode_shift'?",
+          "details": {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "Traceback (most recent call last):\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-hej3dyns\\candidate.py\", line 40, in <module>\n    check(decode_shift)\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-hej3dyns\\candidate.py\", line 35, in check\n    encoded_str = encode_shift(str)\n                  ^^^^^^^^^^^^\nNameError: name 'encode_shift' is not defined. Did you mean: 'decode_shift'?"
+          }
+        }
+      ],
+      "latency_s": 19.39170120000199,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "decode_shift",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    from random import randint, choice\n    import copy\n    import string\n\n    letters = string.ascii_lowercase\n    for _ in range(100):\n        str = ''.join(choice(letters) for i in range(randint(10, 20)))\n        encoded_str = encode_shift(str)\n        assert candidate(copy.deepcopy(encoded_str)) == str\n\n"
+      },
+      "score": 0.0,
+      "passed": false
+    },
+    {
+      "task_id": "HumanEval/51",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nimport re\n\ndef remove_vowels(text):\n    \"\"\"\n    remove_vowels is a function that takes string and returns string without vowels.\n    >>> remove_vowels('')\n    ''\n    >>> remove_vowels(\"abcdef\\nghijklm\")\n    'bcdf\\nghjklm'\n    >>> remove_vowels('abcdef')\n    'bcdf'\n    >>> remove_vowels('aaaaa')\n    ''\n    >>> remove_vowels('aaBAA')\n    'B'\n    >>> remove_vowels('zbcd')\n    'zbcd'\n    \"\"\"\n    return re.sub(r'[aeiouAEIOU]', '', text)\n```",
+        "usage": {
+          "input_tokens": 169,
+          "output_tokens": 139
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 20.94199600000138,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "remove_vowels",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    assert candidate('') == ''\n    assert candidate(\"abcdef\\nghijklm\") == 'bcdf\\nghjklm'\n    assert candidate('fedcba') == 'fdcb'\n    assert candidate('eeeee') == ''\n    assert candidate('acBAA') == 'cB'\n    assert candidate('EcBOO') == 'cB'\n    assert candidate('ybcd') == 'ybcd'\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/55",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef fib(n: int) -> int:\n    if n <= 0:\n        return 0\n    elif n == 1:\n        return 1\n    else:\n        a, b = 0, 1\n        for _ in range(2, n + 1):\n            a, b = b, a + b\n        return b\n```",
+        "usage": {
+          "input_tokens": 102,
+          "output_tokens": 80
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 20.17785620000359,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "fib",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    assert candidate(10) == 55\n    assert candidate(1) == 1\n    assert candidate(8) == 21\n    assert candidate(11) == 89\n    assert candidate(12) == 144\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/63",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef fibfib(n: int):\n    if n == 0 or n == 1:\n        return 0\n    elif n == 2:\n        return 1\n    else:\n        a, b, c = 0, 0, 1\n        for _ in range(3, n + 1):\n            a, b, c = b, c, a + b + c\n        return c\n```",
+        "usage": {
+          "input_tokens": 197,
+          "output_tokens": 94
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 18.747052699996857,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "fibfib",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    assert candidate(2) == 1\n    assert candidate(1) == 0\n    assert candidate(5) == 4\n    assert candidate(8) == 24\n    assert candidate(10) == 81\n    assert candidate(12) == 274\n    assert candidate(14) == 927\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/74",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef total_match(lst1, lst2):\n    total_chars_lst1 = sum(len(s) for s in lst1)\n    total_chars_lst2 = sum(len(s) for s in lst2)\n    \n    if total_chars_lst1 < total_chars_lst2:\n        return lst1\n    elif total_chars_lst2 < total_chars_lst1:\n        return lst2\n    else:\n        return lst1\n```",
+        "usage": {
+          "input_tokens": 240,
+          "output_tokens": 89
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 20.011408499995014,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "total_match",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert True, \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate([], []) == []\n    assert candidate(['hi', 'admin'], ['hi', 'hi']) == ['hi', 'hi']\n    assert candidate(['hi', 'admin'], ['hi', 'hi', 'admin', 'project']) == ['hi', 'admin']\n    assert candidate(['4'], ['1', '2', '3', '4', '5']) == ['4']\n    assert candidate(['hi', 'admin'], ['hI', 'Hi']) == ['hI', 'Hi']\n    assert candidate(['hi', 'admin'], ['hI', 'hi', 'hi']) == ['hI', 'hi', 'hi']\n    assert candidate(['hi', 'admin'], ['hI', 'hi', 'hii']) == ['hi', 'admin']\n\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True, \"This prints if this assert fails 2 (also good for debugging!)\"\n    assert candidate([], ['this']) == []\n    assert candidate(['this'], []) == []\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/87",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef get_row(lst, x):\n    result = []\n    for i, row in enumerate(lst):\n        for j, value in enumerate(row):\n            if value == x:\n                result.append((i, j))\n    result.sort(key=lambda t: (t[0], -t[1]))\n    return result\n```",
+        "usage": {
+          "input_tokens": 306,
+          "output_tokens": 69
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 16.51230460000079,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "get_row",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate([\n        [1,2,3,4,5,6],\n        [1,2,3,4,1,6],\n        [1,2,3,4,5,1]\n    ], 1) == [(0, 0), (1, 4), (1, 0), (2, 5), (2, 0)]\n    assert candidate([\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6]\n    ], 2) == [(0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1)]\n    assert candidate([\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6],\n        [1,1,3,4,5,6],\n        [1,2,1,4,5,6],\n        [1,2,3,1,5,6],\n        [1,2,3,4,1,6],\n        [1,2,3,4,5,1]\n    ], 1) == [(0, 0), (1, 0), (2, 1), (2, 0), (3, 2), (3, 0), (4, 3), (4, 0), (5, 4), (5, 0), (6, 5), (6, 0)]\n    assert candidate([], 1) == []\n    assert candidate([[1]], 2) == []\n    assert candidate([[], [1], [1, 2, 3]], 3) == [(2, 2)]\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/95",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef check_dict_case(dict):\n    if not dict:\n        return False\n\n    all_lower = all(key.islower() for key in dict)\n    all_upper = all(key.isupper() for key in dict)\n\n    return all_lower or all_upper\n```",
+        "usage": {
+          "input_tokens": 220,
+          "output_tokens": 56
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 0.0,
+          "passed": false,
+          "rationale": "AttributeError: 'int' object has no attribute 'islower'",
+          "details": {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "Traceback (most recent call last):\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-qcbmfivu\\candidate.py\", line 41, in <module>\n    check(check_dict_case)\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-qcbmfivu\\candidate.py\", line 30, in check\n    assert candidate({\"p\":\"pineapple\", 5:\"banana\", \"a\":\"apple\"}) == False, \"Third test error: \" + str(candidate({\"p\":\"pineapple\", 5:\"banana\", \"a\":\"apple\"}))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-qcbmfivu\\candidate.py\", line 20, in check_dict_case\n    all_lower = all(key.islower() for key in dict)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-qcbmfivu\\candidate.py\", line 20, in <genexpr>\n    all_lower = all(key.islower() for key in dict)\n                    ^^^^^^^^^^^\nAttributeError: 'int' object has no attribute 'islower'"
+          }
+        }
+      ],
+      "latency_s": 15.281809499996598,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "check_dict_case",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate({\"p\":\"pineapple\", \"b\":\"banana\"}) == True, \"First test error: \" + str(candidate({\"p\":\"pineapple\", \"b\":\"banana\"}))\n    assert candidate({\"p\":\"pineapple\", \"A\":\"banana\", \"B\":\"banana\"}) == False, \"Second test error: \" + str(candidate({\"p\":\"pineapple\", \"A\":\"banana\", \"B\":\"banana\"}))\n    assert candidate({\"p\":\"pineapple\", 5:\"banana\", \"a\":\"apple\"}) == False, \"Third test error: \" + str(candidate({\"p\":\"pineapple\", 5:\"banana\", \"a\":\"apple\"}))\n    assert candidate({\"Name\":\"John\", \"Age\":\"36\", \"City\":\"Houston\"}) == False, \"Fourth test error: \" + str(candidate({\"Name\":\"John\", \"Age\":\"36\", \"City\":\"Houston\"}))\n    assert candidate({\"STATE\":\"NC\", \"ZIP\":\"12345\" }) == True, \"Fifth test error: \" + str(candidate({\"STATE\":\"NC\", \"ZIP\":\"12345\" }))      \n    assert candidate({\"fruit\":\"Orange\", \"taste\":\"Sweet\" }) == True, \"Fourth test error: \" + str(candidate({\"fruit\":\"Orange\", \"taste\":\"Sweet\" }))      \n\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate({}) == False, \"1st edge test error: \" + str(candidate({}))\n\n"
+      },
+      "score": 0.0,
+      "passed": false
+    },
+    {
+      "task_id": "HumanEval/96",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef count_up_to(n):\n    def is_prime(num):\n        if num <= 1:\n            return False\n        for i in range(2, int(num**0.5) + 1):\n            if num % i == 0:\n                return False\n        return True\n\n    return [num for num in range(2, n) if is_prime(num)]\n```",
+        "usage": {
+          "input_tokens": 202,
+          "output_tokens": 82
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 14.387267399994016,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "count_up_to",
+        "test": "def check(candidate):\n\n    assert candidate(5) == [2,3]\n    assert candidate(6) == [2,3,5]\n    assert candidate(7) == [2,3,5]\n    assert candidate(10) == [2,3,5,7]\n    assert candidate(0) == []\n    assert candidate(22) == [2,3,5,7,11,13,17,19]\n    assert candidate(1) == []\n    assert candidate(18) == [2,3,5,7,11,13,17]\n    assert candidate(47) == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43]\n    assert candidate(101) == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97]\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/97",
+      "trial": 1,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef multiply(a, b):\n    return (a % 10) * (b % 10)\n```",
+        "usage": {
+          "input_tokens": 160,
+          "output_tokens": 28
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 11.174784800001362,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "multiply",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(148, 412) == 16, \"First test error: \" + str(candidate(148, 412))                    \n    assert candidate(19, 28) == 72, \"Second test error: \" + str(candidate(19, 28))           \n    assert candidate(2020, 1851) == 0, \"Third test error: \" + str(candidate(2020, 1851))\n    assert candidate(14,-15) == 20, \"Fourth test error: \" + str(candidate(14,-15))      \n    assert candidate(76, 67) == 42, \"Fifth test error: \" + str(candidate(76, 67))      \n    assert candidate(17, 27) == 49, \"Sixth test error: \" + str(candidate(17, 27))      \n\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(0, 1) == 0, \"1st edge test error: \" + str(candidate(0, 1))\n    assert candidate(0, 0) == 0, \"2nd edge test error: \" + str(candidate(0, 0))\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/100",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef make_a_pile(n):\n    pile = []\n    current_stones = n\n    for _ in range(n):\n        pile.append(current_stones)\n        current_stones += 2\n    return pile\n```",
+        "usage": {
+          "input_tokens": 179,
+          "output_tokens": 49
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 10.169646299997112,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "make_a_pile",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(3) == [3, 5, 7], \"Test 3\"\n    assert candidate(4) == [4,6,8,10], \"Test 4\"\n    assert candidate(5) == [5, 7, 9, 11, 13]\n    assert candidate(6) == [6, 8, 10, 12, 14, 16]\n    assert candidate(8) == [8, 10, 12, 14, 16, 18, 20, 22]\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True, \"This prints if this assert fails 2 (also good for debugging!)\"\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/104",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef unique_digits(x):\n    def has_even_digit(n):\n        return any(int(digit) % 2 == 0 for digit in str(n))\n    \n    return sorted([num for num in x if not has_even_digit(num)])\n```",
+        "usage": {
+          "input_tokens": 162,
+          "output_tokens": 53
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 10.168814700002258,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "unique_digits",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate([15, 33, 1422, 1]) == [1, 15, 33]\n    assert candidate([152, 323, 1422, 10]) == []\n    assert candidate([12345, 2033, 111, 151]) == [111, 151]\n    assert candidate([135, 103, 31]) == [31, 135]\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/114",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef minSubArraySum(nums):\n    min_sum = float('inf')\n    current_sum = 0\n    for num in nums:\n        current_sum += num\n        if current_sum < min_sum:\n            min_sum = current_sum\n        if current_sum > 0:\n            current_sum = 0\n    return min_sum\n```",
+        "usage": {
+          "input_tokens": 135,
+          "output_tokens": 74
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 9.712363099999493,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "minSubArraySum",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate([2, 3, 4, 1, 2, 4]) == 1, \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate([-1, -2, -3]) == -6\n    assert candidate([-1, -2, -3, 2, -10]) == -14\n    assert candidate([-9999999999999999]) == -9999999999999999\n    assert candidate([0, 10, 20, 1000000]) == 0\n    assert candidate([-1, -2, -3, 10, -5]) == -6\n    assert candidate([100, -1, -2, -3, 10, -5]) == -6\n    assert candidate([10, 11, 13, 8, 3, 4]) == 3\n    assert candidate([100, -33, 32, -1, 0, -2]) == -33\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate([-10]) == -10, \"This prints if this assert fails 2 (also good for debugging!)\"\n    assert candidate([7]) == 7\n    assert candidate([1, -1]) == -1\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/117",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef select_words(s, n):\n    vowels = \"aeiouAEIOU\"\n    words = s.split()\n    result = []\n    \n    for word in words:\n        consonants = sum(1 for char in word if char.isalpha() and char not in vowels)\n        if consonants == n:\n            result.append(word)\n    \n    return result\n```",
+        "usage": {
+          "input_tokens": 228,
+          "output_tokens": 78
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 12.175372399993648,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "select_words",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(\"Mary had a little lamb\", 4) == [\"little\"], \"First test error: \" + str(candidate(\"Mary had a little lamb\", 4))      \n    assert candidate(\"Mary had a little lamb\", 3) == [\"Mary\", \"lamb\"], \"Second test error: \" + str(candidate(\"Mary had a little lamb\", 3))  \n    assert candidate(\"simple white space\", 2) == [], \"Third test error: \" + str(candidate(\"simple white space\", 2))      \n    assert candidate(\"Hello world\", 4) == [\"world\"], \"Fourth test error: \" + str(candidate(\"Hello world\", 4))  \n    assert candidate(\"Uncle sam\", 3) == [\"Uncle\"], \"Fifth test error: \" + str(candidate(\"Uncle sam\", 3))\n\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(\"\", 4) == [], \"1st edge test error: \" + str(candidate(\"\", 4))\n    assert candidate(\"a b c d e f\", 1) == [\"b\", \"c\", \"d\", \"f\"], \"2nd edge test error: \" + str(candidate(\"a b c d e f\", 1))\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/127",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef intersection(interval1, interval2):\n    start_max = max(interval1[0], interval2[0])\n    end_min = min(interval1[1], interval2[1])\n    \n    if start_max > end_min:\n        return \"NO\"\n    \n    intersection_length = end_min - start_max + 1\n    \n    if intersection_length <= 1:\n        return \"NO\"\n    \n    def is_prime(n):\n        if n <= 1:\n            return False\n        if n <= 3:\n            return True\n        if n % 2 == 0 or n % 3 == 0:\n            return False\n        i = 5\n        while i * i <= n:\n            if n % i == 0 or n % (i + 2) == 0:\n                return False\n            i += 6\n        return True\n    \n    return \"YES\" if is_prime(intersection_length) else \"NO\"\n```",
+        "usage": {
+          "input_tokens": 301,
+          "output_tokens": 200
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 0.0,
+          "passed": false,
+          "rationale": "AssertionError",
+          "details": {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "Traceback (most recent call last):\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-4isncnr2\\candidate.py\", line 60, in <module>\n    check(intersection)\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-4isncnr2\\candidate.py\", line 48, in check\n    assert candidate((-1, 1), (0, 4)) == \"NO\"\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+          }
+        }
+      ],
+      "latency_s": 19.701676900003804,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "intersection",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate((1, 2), (2, 3)) == \"NO\"\n    assert candidate((-1, 1), (0, 4)) == \"NO\"\n    assert candidate((-3, -1), (-5, 5)) == \"YES\"\n    assert candidate((-2, 2), (-4, 0)) == \"YES\"\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate((-11, 2), (-1, -1)) == \"NO\"\n    assert candidate((1, 2), (3, 5)) == \"NO\"\n    assert candidate((1, 2), (1, 2)) == \"NO\"\n    assert candidate((-2, -2), (-3, -2)) == \"NO\"\n\n"
+      },
+      "score": 0.0,
+      "passed": false
+    },
+    {
+      "task_id": "HumanEval/128",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef prod_signs(arr):\n    if not arr:\n        return None\n    \n    prod = 1\n    sum_magnitudes = 0\n    \n    for num in arr:\n        if num == 0:\n            prod = 0\n            break\n        prod *= num // abs(num)\n        sum_magnitudes += abs(num)\n    \n    return sum_magnitudes * prod\n```",
+        "usage": {
+          "input_tokens": 169,
+          "output_tokens": 84
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 21.032315700002073,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "prod_signs",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert True, \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate([1, 2, 2, -4]) == -9\n    assert candidate([0, 1]) == 0\n    assert candidate([1, 1, 1, 2, 3, -1, 1]) == -10\n    assert candidate([]) == None\n    assert candidate([2, 4,1, 2, -1, -1, 9]) == 20\n    assert candidate([-1, 1, -1, 1]) == 4\n    assert candidate([-1, 1, 1, 1]) == -4\n    assert candidate([-1, 1, 1, 0]) == 0\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True, \"This prints if this assert fails 2 (also good for debugging!)\"\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/13",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef greatest_common_divisor(a: int, b: int) -> int:\n    while b:\n        a, b = b, a % b\n    return a\n```",
+        "usage": {
+          "input_tokens": 119,
+          "output_tokens": 40
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 19.45453190000262,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "greatest_common_divisor",
+        "test": "\n\nMETADATA = {\n    'author': 'jt',\n    'dataset': 'test'\n}\n\n\ndef check(candidate):\n    assert candidate(3, 7) == 1\n    assert candidate(10, 15) == 5\n    assert candidate(49, 14) == 7\n    assert candidate(144, 60) == 12\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/131",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef digits(n):\n    product = 1\n    has_odd = False\n    while n > 0:\n        digit = n % 10\n        if digit % 2 != 0:\n            product *= digit\n            has_odd = True\n        n //= 10\n    return product if has_odd else 0\n```",
+        "usage": {
+          "input_tokens": 121,
+          "output_tokens": 75
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 19.35332429999835,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "digits",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(5) == 5\n    assert candidate(54) == 5\n    assert candidate(120) ==1\n    assert candidate(5014) == 5\n    assert candidate(98765) == 315\n    assert candidate(5576543) == 2625\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(2468) == 0\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/140",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef fix_spaces(text):\n    result = []\n    space_count = 0\n    for char in text:\n        if char == ' ':\n            space_count += 1\n        else:\n            if space_count > 2:\n                result.append('-')\n            elif space_count > 0:\n                result.extend(['_'] * space_count)\n            result.append(char)\n            space_count = 0\n    if space_count > 2:\n        result.append('-')\n    elif space_count > 0:\n        result.extend(['_'] * space_count)\n    return ''.join(result)\n```",
+        "usage": {
+          "input_tokens": 153,
+          "output_tokens": 124
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 15.58579219999956,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "fix_spaces",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(\"Example\") == \"Example\", \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate(\"Mudasir Hanif \") == \"Mudasir_Hanif_\", \"This prints if this assert fails 2 (good for debugging!)\"\n    assert candidate(\"Yellow Yellow  Dirty  Fellow\") == \"Yellow_Yellow__Dirty__Fellow\", \"This prints if this assert fails 3 (good for debugging!)\"\n    \n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(\"Exa   mple\") == \"Exa-mple\", \"This prints if this assert fails 4 (good for debugging!)\"\n    assert candidate(\"   Exa 1 2 2 mple\") == \"-Exa_1_2_2_mple\", \"This prints if this assert fails 4 (good for debugging!)\"\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/147",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nfrom typing import List\n\ndef get_max_triples(n: int) -> int:\n    a = [i * i - i + 1 for i in range(1, n + 1)]\n    count = 0\n    for i in range(n):\n        for j in range(i + 1, n):\n            for k in range(j + 1, n):\n                if (a[i] + a[j] + a[k]) % 3 == 0:\n                    count += 1\n    return count\n```",
+        "usage": {
+          "input_tokens": 215,
+          "output_tokens": 114
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 17.039168499999505,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "get_max_triples",
+        "test": "def check(candidate):\n\n    assert candidate(5) == 1\n    assert candidate(6) == 4\n    assert candidate(10) == 36\n    assert candidate(100) == 53361\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/15",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef string_sequence(n: int) -> str:\n    return ' '.join(map(str, range(n + 1)))\n```",
+        "usage": {
+          "input_tokens": 115,
+          "output_tokens": 29
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 16.591122900004848,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "string_sequence",
+        "test": "\n\nMETADATA = {\n    'author': 'jt',\n    'dataset': 'test'\n}\n\n\ndef check(candidate):\n    assert candidate(0) == '0'\n    assert candidate(3) == '0 1 2 3'\n    assert candidate(10) == '0 1 2 3 4 5 6 7 8 9 10'\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/151",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef double_the_difference(lst):\n    return sum(x**2 for x in lst if isinstance(x, int) and x > 0 and x % 2 != 0)\n```",
+        "usage": {
+          "input_tokens": 186,
+          "output_tokens": 41
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 15.083508399999118,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "double_the_difference",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate([]) == 0 , \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate([5, 4]) == 25 , \"This prints if this assert fails 2 (good for debugging!)\"\n    assert candidate([0.1, 0.2, 0.3]) == 0 , \"This prints if this assert fails 3 (good for debugging!)\"\n    assert candidate([-10, -20, -30]) == 0 , \"This prints if this assert fails 4 (good for debugging!)\"\n\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate([-1, -2, 8]) == 0, \"This prints if this assert fails 5 (also good for debugging!)\"\n    assert candidate([0.2, 3, 5]) == 34, \"This prints if this assert fails 6 (also good for debugging!)\"\n    lst = list(range(-99, 100, 2))\n    odd_sum = sum([i**2 for i in lst if i%2!=0 and i > 0])\n    assert candidate(lst) == odd_sum , \"This prints if this assert fails 7 (good for debugging!)\"\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/157",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nfrom math import sqrt\n\ndef right_angle_triangle(a, b, c):\n    sides = sorted([a, b, c])\n    return sides[2]**2 == sides[0]**2 + sides[1]**2\n```",
+        "usage": {
+          "input_tokens": 156,
+          "output_tokens": 51
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 11.406202800004394,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "right_angle_triangle",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(3, 4, 5) == True, \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate(1, 2, 3) == False\n    assert candidate(10, 6, 8) == True\n    assert candidate(2, 2, 2) == False\n    assert candidate(7, 24, 25) == True\n    assert candidate(10, 5, 7) == False\n    assert candidate(5, 12, 13) == True\n    assert candidate(15, 8, 17) == True\n    assert candidate(48, 55, 73) == True\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(1, 1, 1) == False, \"This prints if this assert fails 2 (also good for debugging!)\"\n    assert candidate(2, 2, 10) == False\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/158",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef find_max(words):\n    max_unique_count = 0\n    max_word = \"\"\n    for word in words:\n        unique_chars = set(word)\n        unique_count = len(unique_chars)\n        if unique_count > max_unique_count or (unique_count == max_unique_count and word < max_word):\n            max_unique_count = unique_count\n            max_word = word\n    return max_word\n```",
+        "usage": {
+          "input_tokens": 167,
+          "output_tokens": 85
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 9.981473200001346,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "find_max",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert (candidate([\"name\", \"of\", \"string\"]) == \"string\"), \"t1\"\n    assert (candidate([\"name\", \"enam\", \"game\"]) == \"enam\"), 't2'\n    assert (candidate([\"aaaaaaa\", \"bb\", \"cc\"]) == \"aaaaaaa\"), 't3'\n    assert (candidate([\"abc\", \"cba\"]) == \"abc\"), 't4'\n    assert (candidate([\"play\", \"this\", \"game\", \"of\",\"footbott\"]) == \"footbott\"), 't5'\n    assert (candidate([\"we\", \"are\", \"gonna\", \"rock\"]) == \"gonna\"), 't6'\n    assert (candidate([\"we\", \"are\", \"a\", \"mad\", \"nation\"]) == \"nation\"), 't7'\n    assert (candidate([\"this\", \"is\", \"a\", \"prrk\"]) == \"this\"), 't8'\n\n    # Check some edge cases that are easy to work out by hand.\n    assert (candidate([\"b\"]) == \"b\"), 't9'\n    assert (candidate([\"play\", \"play\", \"play\"]) == \"play\"), 't10'\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/159",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef eat(number, need, remaining):\n    if need <= remaining:\n        return [number + need, remaining - need]\n    else:\n        return [number + remaining, 0]\n```",
+        "usage": {
+          "input_tokens": 337,
+          "output_tokens": 43
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 10.860142800003814,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "eat",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert True, \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate(5, 6, 10) == [11, 4], \"Error\"\n    assert candidate(4, 8, 9) == [12, 1], \"Error\"\n    assert candidate(1, 10, 10) == [11, 0], \"Error\"\n    assert candidate(2, 11, 5) == [7, 0], \"Error\"\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True, \"This prints if this assert fails 2 (also good for debugging!)\"\n    assert candidate(4, 5, 7) == [9, 2], \"Error\"\n    assert candidate(4, 5, 1) == [5, 0], \"Error\"\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/161",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef solve(s):\n    has_letters = any(c.isalpha() for c in s)\n    if has_letters:\n        return ''.join(c.swapcase() if c.isalpha() else c for c in s)\n    else:\n        return s[::-1]\n```",
+        "usage": {
+          "input_tokens": 158,
+          "output_tokens": 57
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 11.615925199999765,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "solve",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(\"AsDf\") == \"aSdF\"\n    assert candidate(\"1234\") == \"4321\"\n    assert candidate(\"ab\") == \"AB\"\n    assert candidate(\"#a@C\") == \"#A@c\"\n    assert candidate(\"#AsdfW^45\") == \"#aSDFw^45\"\n    assert candidate(\"#6@2\") == \"2@6#\"\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(\"#$a^D\") == \"#$A^d\"\n    assert candidate(\"#ccc\") == \"#CCC\"\n\n    # Don't remove this line:\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/18",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef how_many_times(string: str, substring: str) -> int:\n    count = 0\n    start = 0\n    while start <= len(string) - len(substring):\n        if string[start:start + len(substring)] == substring:\n            count += 1\n        start += 1\n    return count\n```",
+        "usage": {
+          "input_tokens": 135,
+          "output_tokens": 73
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 12.678506199998083,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "how_many_times",
+        "test": "\n\nMETADATA = {\n    'author': 'jt',\n    'dataset': 'test'\n}\n\n\ndef check(candidate):\n    assert candidate('', 'x') == 0\n    assert candidate('xyxyxyx', 'x') == 4\n    assert candidate('cacacacac', 'cac') == 4\n    assert candidate('john doe', 'john') == 1\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/19",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nfrom typing import List\n\n\ndef sort_numbers(numbers: str) -> str:\n    \"\"\" Input is a space-delimited string of numberals from 'zero' to 'nine'.\n    Valid choices are 'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight' and 'nine'.\n    Return the string with numbers sorted from smallest to largest\n    >>> sort_numbers('three one five')\n    'one three five'\n    \"\"\"\n    num_map = {\n        'zero': 0,\n        'one': 1,\n        'two': 2,\n        'three': 3,\n        'four': 4,\n        'five': 5,\n        'six': 6,\n        'seven': 7,\n        'eight': 8,\n        'nine': 9\n    }\n    sorted_numbers = sorted(numbers.split(), key=lambda x: num_map[x])\n    return ' '.join(sorted_numbers)\n```",
+        "usage": {
+          "input_tokens": 152,
+          "output_tokens": 205
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 19.0863881999976,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "sort_numbers",
+        "test": "\n\nMETADATA = {\n    'author': 'jt',\n    'dataset': 'test'\n}\n\n\ndef check(candidate):\n    assert candidate('') == ''\n    assert candidate('three') == 'three'\n    assert candidate('three five nine') == 'three five nine'\n    assert candidate('five zero four seven nine eight') == 'zero four five seven eight nine'\n    assert candidate('six five four three two one zero') == 'zero one two three four five six'\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/33",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef sort_third(l: list):\n    # Extract elements at indices divisible by three\n    third_elements = [l[i] for i in range(len(l)) if i % 3 == 0]\n    # Sort the extracted elements\n    third_elements.sort()\n    # Create a new list to store the result\n    result = l[:]\n    # Replace elements at indices divisible by three with sorted values\n    for i, value in enumerate(third_elements):\n        result[i * 3] = value\n    return result\n```",
+        "usage": {
+          "input_tokens": 197,
+          "output_tokens": 112
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 22.77412490000279,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "sort_third",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    assert tuple(candidate([1, 2, 3])) == tuple(sort_third([1, 2, 3]))\n    assert tuple(candidate([5, 3, -5, 2, -3, 3, 9, 0, 123, 1, -10])) == tuple(sort_third([5, 3, -5, 2, -3, 3, 9, 0, 123, 1, -10]))\n    assert tuple(candidate([5, 8, -12, 4, 23, 2, 3, 11, 12, -10])) == tuple(sort_third([5, 8, -12, 4, 23, 2, 3, 11, 12, -10]))\n    assert tuple(candidate([5, 6, 3, 4, 8, 9, 2])) == tuple([2, 6, 3, 4, 8, 9, 5])\n    assert tuple(candidate([5, 8, 3, 4, 6, 9, 2])) == tuple([2, 8, 3, 4, 6, 9, 5])\n    assert tuple(candidate([5, 6, 9, 4, 8, 3, 2])) == tuple([2, 6, 9, 4, 8, 3, 5])\n    assert tuple(candidate([5, 6, 3, 4, 8, 9, 2, 1])) == tuple([2, 6, 3, 4, 8, 9, 5, 1])\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/35",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nfrom typing import *\nfrom collections import *\n\ndef max_element(l: list):\n    \"\"\"Return maximum element in the list.\n    >>> max_element([1, 2, 3])\n    3\n    >>> max_element([5, 3, -5, 2, -3, 3, 9, 0, 123, 1, -10])\n    123\n    \"\"\"\n    return max(l)\n```",
+        "usage": {
+          "input_tokens": 134,
+          "output_tokens": 99
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 24.885236199996143,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "max_element",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    assert candidate([1, 2, 3]) == 3\n    assert candidate([5, 3, -5, 2, -3, 3, 9, 0, 124, 1, -10]) == 124\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/5",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nfrom typing import List\n\n\ndef intersperse(numbers: List[int], delimeter: int) -> List[int]:\n    \"\"\" Insert a number 'delimeter' between every two consecutive elements of input list `numbers'\n    >>> intersperse([], 4)\n    []\n    >>> intersperse([1, 2, 3], 4)\n    [1, 4, 2, 4, 3]\n    \"\"\"\n    if not numbers:\n        return []\n    \n    result = [numbers[0]]\n    for num in numbers[1:]:\n        result.extend([delimeter, num])\n    \n    return result\n```",
+        "usage": {
+          "input_tokens": 139,
+          "output_tokens": 130
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 27.51347170000372,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "intersperse",
+        "test": "\n\nMETADATA = {\n    'author': 'jt',\n    'dataset': 'test'\n}\n\n\ndef check(candidate):\n    assert candidate([], 7) == []\n    assert candidate([5, 6, 3, 2], 8) == [5, 8, 6, 8, 3, 8, 2]\n    assert candidate([2, 2, 2], 2) == [2, 2, 2, 2, 2]\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/50",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef decode_shift(s: str):\n    \"\"\"\n    takes as input string encoded with encode_shift function. Returns decoded string.\n    \"\"\"\n    return \"\".join([chr(((ord(ch) - 5 - ord(\"a\")) % 26) + ord(\"a\")) for ch in s])\n```",
+        "usage": {
+          "input_tokens": 138,
+          "output_tokens": 64
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 0.0,
+          "passed": false,
+          "rationale": "NameError: name 'encode_shift' is not defined. Did you mean: 'decode_shift'?",
+          "details": {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "Traceback (most recent call last):\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-znvbncs8\\candidate.py\", line 40, in <module>\n    check(decode_shift)\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-znvbncs8\\candidate.py\", line 35, in check\n    encoded_str = encode_shift(str)\n                  ^^^^^^^^^^^^\nNameError: name 'encode_shift' is not defined. Did you mean: 'decode_shift'?"
+          }
+        }
+      ],
+      "latency_s": 19.994810199998028,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "decode_shift",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    from random import randint, choice\n    import copy\n    import string\n\n    letters = string.ascii_lowercase\n    for _ in range(100):\n        str = ''.join(choice(letters) for i in range(randint(10, 20)))\n        encoded_str = encode_shift(str)\n        assert candidate(copy.deepcopy(encoded_str)) == str\n\n"
+      },
+      "score": 0.0,
+      "passed": false
+    },
+    {
+      "task_id": "HumanEval/51",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\nimport re\n\ndef remove_vowels(text):\n    \"\"\"\n    remove_vowels is a function that takes string and returns string without vowels.\n    >>> remove_vowels('')\n    ''\n    >>> remove_vowels(\"abcdef\\nghijklm\")\n    'bcdf\\nghjklm'\n    >>> remove_vowels('abcdef')\n    'bcdf'\n    >>> remove_vowels('aaaaa')\n    ''\n    >>> remove_vowels('aaBAA')\n    'B'\n    >>> remove_vowels('zbcd')\n    'zbcd'\n    \"\"\"\n    return re.sub(r'[aeiouAEIOU]', '', text)\n```",
+        "usage": {
+          "input_tokens": 169,
+          "output_tokens": 139
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 22.134614299997338,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "remove_vowels",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    assert candidate('') == ''\n    assert candidate(\"abcdef\\nghijklm\") == 'bcdf\\nghjklm'\n    assert candidate('fedcba') == 'fdcb'\n    assert candidate('eeeee') == ''\n    assert candidate('acBAA') == 'cB'\n    assert candidate('EcBOO') == 'cB'\n    assert candidate('ybcd') == 'ybcd'\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/55",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef fib(n: int) -> int:\n    if n <= 0:\n        return 0\n    elif n == 1:\n        return 1\n    else:\n        a, b = 0, 1\n        for _ in range(2, n + 1):\n            a, b = b, a + b\n        return b\n```",
+        "usage": {
+          "input_tokens": 102,
+          "output_tokens": 80
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 21.423269200000504,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "fib",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    assert candidate(10) == 55\n    assert candidate(1) == 1\n    assert candidate(8) == 21\n    assert candidate(11) == 89\n    assert candidate(12) == 144\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/63",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef fibfib(n: int):\n    if n == 0 or n == 1:\n        return 0\n    elif n == 2:\n        return 1\n    else:\n        a, b, c = 0, 0, 1\n        for _ in range(3, n + 1):\n            a, b, c = b, c, a + b + c\n        return c\n```",
+        "usage": {
+          "input_tokens": 197,
+          "output_tokens": 94
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 19.984706199997163,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "fibfib",
+        "test": "\n\nMETADATA = {}\n\n\ndef check(candidate):\n    assert candidate(2) == 1\n    assert candidate(1) == 0\n    assert candidate(5) == 4\n    assert candidate(8) == 24\n    assert candidate(10) == 81\n    assert candidate(12) == 274\n    assert candidate(14) == 927\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/74",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef total_match(lst1, lst2):\n    total_chars_lst1 = sum(len(s) for s in lst1)\n    total_chars_lst2 = sum(len(s) for s in lst2)\n    \n    if total_chars_lst1 < total_chars_lst2:\n        return lst1\n    elif total_chars_lst2 < total_chars_lst1:\n        return lst2\n    else:\n        return lst1\n```",
+        "usage": {
+          "input_tokens": 240,
+          "output_tokens": 89
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 21.58940199999779,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "total_match",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert True, \"This prints if this assert fails 1 (good for debugging!)\"\n    assert candidate([], []) == []\n    assert candidate(['hi', 'admin'], ['hi', 'hi']) == ['hi', 'hi']\n    assert candidate(['hi', 'admin'], ['hi', 'hi', 'admin', 'project']) == ['hi', 'admin']\n    assert candidate(['4'], ['1', '2', '3', '4', '5']) == ['4']\n    assert candidate(['hi', 'admin'], ['hI', 'Hi']) == ['hI', 'Hi']\n    assert candidate(['hi', 'admin'], ['hI', 'hi', 'hi']) == ['hI', 'hi', 'hi']\n    assert candidate(['hi', 'admin'], ['hI', 'hi', 'hii']) == ['hi', 'admin']\n\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True, \"This prints if this assert fails 2 (also good for debugging!)\"\n    assert candidate([], ['this']) == []\n    assert candidate(['this'], []) == []\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/87",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef get_row(lst, x):\n    result = []\n    for i, row in enumerate(lst):\n        for j, value in enumerate(row):\n            if value == x:\n                result.append((i, j))\n    result.sort(key=lambda t: (t[0], -t[1]))\n    return result\n```",
+        "usage": {
+          "input_tokens": 306,
+          "output_tokens": 69
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 17.466863800000283,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "get_row",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate([\n        [1,2,3,4,5,6],\n        [1,2,3,4,1,6],\n        [1,2,3,4,5,1]\n    ], 1) == [(0, 0), (1, 4), (1, 0), (2, 5), (2, 0)]\n    assert candidate([\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6]\n    ], 2) == [(0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1)]\n    assert candidate([\n        [1,2,3,4,5,6],\n        [1,2,3,4,5,6],\n        [1,1,3,4,5,6],\n        [1,2,1,4,5,6],\n        [1,2,3,1,5,6],\n        [1,2,3,4,1,6],\n        [1,2,3,4,5,1]\n    ], 1) == [(0, 0), (1, 0), (2, 1), (2, 0), (3, 2), (3, 0), (4, 3), (4, 0), (5, 4), (5, 0), (6, 5), (6, 0)]\n    assert candidate([], 1) == []\n    assert candidate([[1]], 2) == []\n    assert candidate([[], [1], [1, 2, 3]], 3) == [(2, 2)]\n\n    # Check some edge cases that are easy to work out by hand.\n    assert True\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/95",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef check_dict_case(dict):\n    if not dict:\n        return False\n\n    all_lower = all(key.islower() for key in dict)\n    all_upper = all(key.isupper() for key in dict)\n\n    return all_lower or all_upper\n```",
+        "usage": {
+          "input_tokens": 220,
+          "output_tokens": 56
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 0.0,
+          "passed": false,
+          "rationale": "AttributeError: 'int' object has no attribute 'islower'",
+          "details": {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "Traceback (most recent call last):\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-599zz3jd\\candidate.py\", line 41, in <module>\n    check(check_dict_case)\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-599zz3jd\\candidate.py\", line 30, in check\n    assert candidate({\"p\":\"pineapple\", 5:\"banana\", \"a\":\"apple\"}) == False, \"Third test error: \" + str(candidate({\"p\":\"pineapple\", 5:\"banana\", \"a\":\"apple\"}))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-599zz3jd\\candidate.py\", line 20, in check_dict_case\n    all_lower = all(key.islower() for key in dict)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\raghu\\AppData\\Local\\Temp\\humaneval-599zz3jd\\candidate.py\", line 20, in <genexpr>\n    all_lower = all(key.islower() for key in dict)\n                    ^^^^^^^^^^^\nAttributeError: 'int' object has no attribute 'islower'"
+          }
+        }
+      ],
+      "latency_s": 16.429548400003114,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "check_dict_case",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate({\"p\":\"pineapple\", \"b\":\"banana\"}) == True, \"First test error: \" + str(candidate({\"p\":\"pineapple\", \"b\":\"banana\"}))\n    assert candidate({\"p\":\"pineapple\", \"A\":\"banana\", \"B\":\"banana\"}) == False, \"Second test error: \" + str(candidate({\"p\":\"pineapple\", \"A\":\"banana\", \"B\":\"banana\"}))\n    assert candidate({\"p\":\"pineapple\", 5:\"banana\", \"a\":\"apple\"}) == False, \"Third test error: \" + str(candidate({\"p\":\"pineapple\", 5:\"banana\", \"a\":\"apple\"}))\n    assert candidate({\"Name\":\"John\", \"Age\":\"36\", \"City\":\"Houston\"}) == False, \"Fourth test error: \" + str(candidate({\"Name\":\"John\", \"Age\":\"36\", \"City\":\"Houston\"}))\n    assert candidate({\"STATE\":\"NC\", \"ZIP\":\"12345\" }) == True, \"Fifth test error: \" + str(candidate({\"STATE\":\"NC\", \"ZIP\":\"12345\" }))      \n    assert candidate({\"fruit\":\"Orange\", \"taste\":\"Sweet\" }) == True, \"Fourth test error: \" + str(candidate({\"fruit\":\"Orange\", \"taste\":\"Sweet\" }))      \n\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate({}) == False, \"1st edge test error: \" + str(candidate({}))\n\n"
+      },
+      "score": 0.0,
+      "passed": false
+    },
+    {
+      "task_id": "HumanEval/96",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef count_up_to(n):\n    def is_prime(num):\n        if num <= 1:\n            return False\n        for i in range(2, int(num**0.5) + 1):\n            if num % i == 0:\n                return False\n        return True\n\n    return [num for num in range(2, n) if is_prime(num)]\n```",
+        "usage": {
+          "input_tokens": 202,
+          "output_tokens": 82
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 15.88730509999732,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "count_up_to",
+        "test": "def check(candidate):\n\n    assert candidate(5) == [2,3]\n    assert candidate(6) == [2,3,5]\n    assert candidate(7) == [2,3,5]\n    assert candidate(10) == [2,3,5,7]\n    assert candidate(0) == []\n    assert candidate(22) == [2,3,5,7,11,13,17,19]\n    assert candidate(1) == []\n    assert candidate(18) == [2,3,5,7,11,13,17]\n    assert candidate(47) == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43]\n    assert candidate(101) == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97]\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    },
+    {
+      "task_id": "HumanEval/97",
+      "trial": 2,
+      "trajectory": {
+        "steps": [],
+        "final_answer": "```python\ndef multiply(a, b):\n    return (a % 10) * (b % 10)\n```",
+        "usage": {
+          "input_tokens": 160,
+          "output_tokens": 28
+        },
+        "metadata": {
+          "model": "qwen2.5-coder:3b",
+          "temperature": 0.2
+        },
+        "error": null
+      },
+      "grades": [
+        {
+          "grader": "humaneval-exec",
+          "score": 1.0,
+          "passed": true,
+          "rationale": "all HumanEval tests passed",
+          "details": {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      ],
+      "latency_s": 12.476243600001908,
+      "error": null,
+      "metadata": {
+        "benchmark": "humaneval",
+        "split": "test",
+        "entry_point": "multiply",
+        "test": "def check(candidate):\n\n    # Check some simple cases\n    assert candidate(148, 412) == 16, \"First test error: \" + str(candidate(148, 412))                    \n    assert candidate(19, 28) == 72, \"Second test error: \" + str(candidate(19, 28))           \n    assert candidate(2020, 1851) == 0, \"Third test error: \" + str(candidate(2020, 1851))\n    assert candidate(14,-15) == 20, \"Fourth test error: \" + str(candidate(14,-15))      \n    assert candidate(76, 67) == 42, \"Fifth test error: \" + str(candidate(76, 67))      \n    assert candidate(17, 27) == 49, \"Sixth test error: \" + str(candidate(17, 27))      \n\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(0, 1) == 0, \"1st edge test error: \" + str(candidate(0, 1))\n    assert candidate(0, 0) == 0, \"2nd edge test error: \" + str(candidate(0, 0))\n\n"
+      },
+      "score": 1.0,
+      "passed": true
+    }
+  ]
+}

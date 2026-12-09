@@ -77,6 +77,15 @@ def test_subprocess_grader_validation_and_scrubbing(monkeypatch):
     assert result.rationale == "missing"
 
 
+def test_subprocess_grader_handles_unicode_payload():
+    # Windows consoles default to cp1252; a non-ASCII trajectory must not crash
+    # the grader before the subprocess starts.
+    grader = SubprocessGrader([sys.executable, "-c", VERDICT_GRADER])
+    result = grader.grade(_task(), _trajectory("refund ≤ 5 ➞ done"))
+    assert result.passed
+    assert result.rationale == "checked answer"
+
+
 def test_subprocess_grader_registry():
     grader = build_grader({"type": "subprocess", "command": [sys.executable, "-c", VERDICT_GRADER]})
     assert isinstance(grader, SubprocessGrader)

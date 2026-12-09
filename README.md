@@ -249,6 +249,8 @@ sequential_decision(p_value=0.02, look=2, planned_looks=4)  # may we stop early?
 - **Sign-flip permutation test** - exact under exchangeability, so it stays honest with a dozen tasks where a t-test would not.
 - **TOST equivalence** - two one-sided tests against a margin. `compare` runs it automatically (`equivalence_margin=0.05` by default) and reports `equivalent` alongside `significant`, so "no detectable change" and "provably no meaningful change" are different sentences.
 - **Stratified bootstrap** - resamples inside each task category, so a suite dominated by easy tasks cannot mask a regression in a hard stratum.
+- **Cluster bootstrap** - resamples whole tasks, so repeated trials are not counted as independent evidence; this is the honest interval when trials within a task correlate.
+- **Two-metric comparison** - `compare` runs the same bootstrap, sign-flip and TOST machinery on both pass rate and mean score, so a large pass-rate move cannot hide behind a flat score. `tracegrade report <candidate> --compare <baseline> --html out.html` renders the decision as a standalone document.
 - **Group-sequential boundaries** - O'Brien-Fleming or Pocock alpha spending, so interim looks do not inflate Type I error.
 
 The viewer's Compare view surfaces all four in a decision strip above the task table.
@@ -279,6 +281,32 @@ tracegrade contamination tasks.jsonl --corpus crawl.txt --fail-on-contamination 
 ```
 
 Overlap is `|task n-grams ∩ corpus n-grams| / |task n-grams|`, reported per task with a matched sample so a flag is reviewable. Exact n-gram overlap is a conservative signal: paraphrased leakage will not be caught, and a short shared boilerplate phrase can be. Tasks shorter than `n` tokens are reported as unchecked rather than as 0% overlap.
+
+## External validation
+
+`validation/` contains a reproducible study on a public benchmark: 30 HumanEval
+tasks, three trials each, a real model served by local Ollama, and execution
+grading through `SubprocessGrader`. The report includes pass@1 with a 95%
+interval, pass@k, pass^k, ICC, token use and an explicit, caveated comparison
+to the model's published baseline.
+
+```bash
+ollama pull qwen2.5-coder:3b
+python validation/run_humaneval.py --limit 30 --trials 3 --concurrency 3
+```
+
+**Measured (2026-12-07):** **90.0%** trial-mean pass@1 over 90 execution-graded
+programs. The **task-cluster 95% CI is 76.7–100%**, so the **+5.9 pp** point
+estimate against the 84.1 reported for Qwen2.5-Coder-3B-Instruct (Table 16) is
+consistent with the baseline, not a demonstrated improvement. The naive row
+bootstrap (83.3–95.6) understates uncertainty because trials within a task are
+correlated. ICC was 1.000, API spend was $0.00, and the study caught two real
+grader bugs — a Windows non-ASCII crash and an over-broad import guard — both
+fixed with regression tests.
+
+See [validation/VALIDATION.md](validation/VALIDATION.md) for the measured
+numbers and [validation/README.md](validation/README.md) for the isolation
+and reproduction details.
 
 ## Robustness testing
 
@@ -378,7 +406,9 @@ A local, password-protected web UI over `.tracegrade/runs`:
 
 The login password is printed in the terminal at startup (or pass `--password`, or set `TRACEGRADE_PASSWORD`). Sessions are HMAC-signed, HttpOnly and SameSite=Strict; the server binds to loopback by default.
 
-The same analytics are available as JSON at `GET /api/runs/<run_id>/insights` (reliability, cost, latency, failure anatomy and per-task intervals), at `GET /api/runs/<run_id>/slices?by=split` for per-slice metrics, and from Python via `run_insights(run)` and `slice_run(run, key)`.
+The same analytics are available as JSON at `GET /api/runs/<run_id>/insights` (reliability, cost, latency, failure anatomy, per-task intervals, and task-cluster intervals under `cluster`), at `GET /api/runs/<run_id>/slices?by=split` for per-slice metrics, and from Python via `run_insights(run)` and `slice_run(run, key)`.
+
+The viewer and landing page follow the eval-lab instrument direction documented in [docs/EVAL_UI_RESEARCH.md](docs/EVAL_UI_RESEARCH.md), based on a survey of Braintrust, W&B Weave, Arize Phoenix, Artificial Analysis, SWE-bench, METR and Inspect.
 
 ## Compare runs and gate CI
 
@@ -399,7 +429,7 @@ Exit code is `1` when any task regressed, so it drops straight into CI:
     tracegrade compare evals/baseline.json candidate.json --threshold 0.05 --fail-on-regression --markdown summary.md
 ```
 
-Each task is classified as `regressed`, `improved`, `unchanged`, `added`, or `removed`, using pass-rate and mean-score deltas.
+Each task is classified as `regressed`, `improved`, `unchanged`, `added`, or `removed`, using pass-rate and mean-score deltas. The comparison runs paired bootstrap, sign-flip and TOST inference on **both** metrics, so a large pass-rate move cannot hide behind a flat mean score.
 
 ## Reports
 
@@ -409,6 +439,14 @@ tracegrade report .tracegrade/runs/<run>.json --html report.html
 ```
 
 The HTML report is a single self-contained file (inline CSS, no JavaScript): summary cards, per-task score bars, every grader rationale, errors, and the run configuration. Safe to attach to CI artifacts, email, or a PR comment.
+
+For a decision document, render a comparison:
+
+```bash
+tracegrade report candidate.json --compare baseline.json --html comparison.html
+```
+
+The comparison report leads with a plain-language verdict, then a two-row evidence table (pass rate and mean score, each with delta, 95% CI, bootstrap p, sign-flip p, MDE and TOST), then the per-task deltas. It is self-contained and print-friendly.
 
 ## Programmatic API
 

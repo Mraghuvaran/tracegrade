@@ -1,7 +1,7 @@
 import pytest
 
 from tracegrade import GradeResult, RunResult, TaskResult, Trajectory, run_insights
-from tracegrade.insights import _cost, _errors, _latency, _reliability
+from tracegrade.insights import _cluster, _cost, _errors, _latency, _reliability
 
 
 def build_run(model: str | None = None) -> RunResult:
@@ -56,6 +56,25 @@ def test_reliability_reports_why_unavailable():
     assert "at least two tasks" in payload["reason"]
 
 
+def test_cluster_interval_resamples_tasks():
+    payload = _cluster(build_run())
+    assert payload["available"] is True
+    assert payload["tasks"] == 2
+    low, high = payload["pass_rate_ci"]
+    assert 0.0 <= low <= 0.5 <= high <= 1.0
+    score_low, score_high = payload["mean_score_ci"]
+    assert 0.0 <= score_low <= 0.5 <= score_high <= 1.0
+
+
+def test_cluster_interval_reports_why_unavailable():
+    single = RunResult(
+        run_id="r", results=[TaskResult(task_id="a", grades=[GradeResult("g", 1.0, True, "")])]
+    )
+    payload = _cluster(single)
+    assert payload["available"] is False
+    assert "at least two tasks" in payload["reason"]
+
+
 def test_cost_requires_a_model_tag():
     assert _cost(build_run()) is None
     priced = _cost(build_run("gpt-4o-mini"))
@@ -94,7 +113,16 @@ def test_error_anatomy():
 
 def test_run_insights_shape():
     payload = run_insights(build_run("gpt-4o-mini"))
-    for key in ("summary", "reliability", "cost", "latency", "errors", "tasks", "tool_hygiene"):
+    for key in (
+        "summary",
+        "reliability",
+        "cluster",
+        "cost",
+        "latency",
+        "errors",
+        "tasks",
+        "tool_hygiene",
+    ):
         assert key in payload
     tasks = payload["tasks"]
     assert [task["task_id"] for task in tasks] == ["b", "a"]  # worst first

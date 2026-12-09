@@ -60,7 +60,7 @@ class SubprocessGrader:
     def grade(self, task: Task, trajectory: Trajectory) -> GradeResult:
         payload = json.dumps(
             {"task": task.to_dict(), "trajectory": trajectory.to_dict()},
-            ensure_ascii=False,
+            ensure_ascii=True,
             default=str,
         )
         try:
@@ -69,6 +69,8 @@ class SubprocessGrader:
                 input=payload,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=self.timeout_s,
                 cwd=self.cwd,
                 env=_scrubbed_env(self.env),

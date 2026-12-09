@@ -30,8 +30,10 @@ from .graders import Grader
 from .insights import run_insights
 from .pricing import ModelPrice, price_for, run_cost
 from .report import (
+    comparison_to_html,
     comparison_to_json,
     comparison_to_markdown,
+    comparison_verdict,
     diagnostics_to_markdown,
     print_comparison,
     print_diagnostics,
@@ -372,6 +374,8 @@ def compare(
     comparison = compare_runs(baseline_run, candidate_run, threshold=threshold)
     if not quiet:
         print_comparison(comparison)
+        verdict = comparison_verdict(comparison)
+        console.print(f"\n[bold]Decision:[/bold] {verdict.headline}")
 
     artifacts: list[Path] = []
     if json_out is not None:
@@ -392,29 +396,87 @@ def compare(
 @app.command()
 def report(
     run_file: Path = typer.Argument(
-        ..., exists=True, dir_okay=False, readable=True, help="Run artifact (JSON)."
+        ...,
+        exists=True,
+        dir_okay=False,
+        readable=True,
+        help="Run artifact (JSON). With --compare this is the candidate run.",
     ),
-    html_out: Path | None = typer.Option(None, "--html", help="Write a self-contained HTML report."),
-    markdown_out: Path | None = typer.Option(None, "--markdown", help="Write a Markdown report."),
-    json_out: Path | None = typer.Option(None, "--json", help="Re-emit the run JSON."),
+    compare_run: Path | None = typer.Option(
+        None,
+        "--compare",
+        exists=True,
+        dir_okay=False,
+        readable=True,
+        help=(
+            "Baseline run JSON. When set, the positional run is the candidate and "
+            "--html/--markdown/--json emit a comparison report."
+        ),
+    ),
+    html_out: Path | None = typer.Option(
+        None,
+        "--html",
+        help="Write a self-contained HTML report (with --compare: the comparison report).",
+    ),
+    markdown_out: Path | None = typer.Option(
+        None,
+        "--markdown",
+        help="Write a Markdown report (with --compare: the comparison report).",
+    ),
+    json_out: Path | None = typer.Option(
+        None,
+        "--json",
+        help="Re-emit the run JSON (with --compare: the comparison JSON).",
+    ),
     quiet: bool = typer.Option(False, "--quiet", "-q", help="Only print artifact paths."),
 ) -> None:
-    """Re-render a saved run as console, HTML, Markdown or JSON."""
+    """Re-render a saved run as console, HTML, Markdown or JSON.
+
+    With --compare, treat the positional run as the candidate and render a
+    decision-first comparison against the baseline instead.
+    """
     try:
         run_result = load_run(run_file)
+        baseline_run = load_run(compare_run) if compare_run is not None else None
     except (FileNotFoundError, ValueError) as exc:
         _fail(str(exc))
 
-    if not quiet:
-        print_run(run_result)
-
     artifacts: list[Path] = []
-    if html_out is not None:
-        artifacts.append(write_text(html_out, run_to_html(run_result)))
-    if markdown_out is not None:
-        artifacts.append(write_text(markdown_out, run_to_markdown(run_result)))
-    if json_out is not None:
-        artifacts.append(write_text(json_out, run_to_json(run_result)))
+    if baseline_run is not None:
+        comparison = compare_runs(baseline_run, run_result)
+        if not quiet:
+            print_comparison(comparison)
+            verdict = comparison_verdict(comparison)
+            tone_style = {
+                "good": "green",
+                "bad": "red",
+                "warn": "yellow",
+                "muted": "dim",
+            }.get(verdict.tone, "cyan")
+            console.print(
+                f"\n[bold {tone_style}]Decision:[/bold {tone_style}] {verdict.headline}"
+            )
+        if html_out is not None:
+            artifacts.append(
+                write_text(
+                    html_out,
+                    comparison_to_html(comparison, baseline_run.run_id, run_result.run_id),
+                )
+            )
+        if markdown_out is not None:
+            artifacts.append(write_text(markdown_out, comparison_to_markdown(comparison)))
+        if json_out is not None:
+            artifacts.append(write_text(json_out, comparison_to_json(comparison)))
+    else:
+        if not quiet:
+            print_run(run_result)
+        if html_out is not None:
+            artifacts.append(write_text(html_out, run_to_html(run_result)))
+        if markdown_out is not None:
+            artifacts.append(write_text(markdown_out, run_to_markdown(run_result)))
+        if json_out is not None:
+            artifacts.append(write_text(json_out, run_to_json(run_result)))
+
     if quiet:
         for path in artifacts:
             typer.echo(str(path))

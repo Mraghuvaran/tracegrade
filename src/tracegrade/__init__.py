@@ -106,6 +106,7 @@ from .slices import (
     stratified_summary,
     worst_slice,
 )
+from .stats import cluster_bootstrap_ci
 from .variance import VarianceComponents, variance_components
 from .version import __version__
 
@@ -169,6 +170,7 @@ __all__ = [
     "build_grader",
     "build_perturbations",
     "calibrate_judge",
+    "cluster_bootstrap_ci",
     "cohen_kappa",
     "compare_runs",
     "containment",

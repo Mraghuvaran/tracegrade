@@ -80,3 +80,28 @@ def test_minimum_detectable_effect_and_required_trials():
     assert stats.required_trials(1.0, [1]) == 1
     with pytest.raises(ValueError):
         stats.required_trials(0, values)
+
+
+def test_cluster_bootstrap_is_deterministic_and_bounded():
+    clusters = {"a": [1.0, 1.0], "b": [1.0, 0.0], "c": [0.0, 0.0]}
+    low, high = stats.cluster_bootstrap_ci(clusters, n_resamples=2000)
+    assert 0.0 <= low <= high <= 1.0
+    assert low < 0.5 < high
+    assert stats.cluster_bootstrap_ci(clusters) == stats.cluster_bootstrap_ci(clusters)
+
+
+def test_cluster_bootstrap_edge_cases():
+    assert stats.cluster_bootstrap_ci({}) == (0.0, 0.0)
+    assert stats.cluster_bootstrap_ci({"empty": []}) == (0.0, 0.0)
+    assert stats.cluster_bootstrap_ci({"only": [1.0, 1.0]}) == (1.0, 1.0)
+
+
+def test_cluster_bootstrap_is_wider_than_row_bootstrap_when_trials_correlate():
+    # Nine mostly-passing tasks and one failing task, ten trials each: trials are
+    # replicates, so the effective sample size is ten tasks, not one hundred rows.
+    clusters = {f"t{i}": [1.0] * 9 + [0.0] for i in range(9)}
+    clusters["bad"] = [0.0] * 10
+    rows = [value for values in clusters.values() for value in values]
+    cluster_low, cluster_high = stats.cluster_bootstrap_ci(clusters, seed=1)
+    row_low, row_high = stats.bootstrap_ci(rows, seed=1)
+    assert (cluster_high - cluster_low) > (row_high - row_low)

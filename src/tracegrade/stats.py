@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 import random
 import statistics
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from statistics import NormalDist
 
 Statistic = Callable[[Sequence[float]], float]
@@ -73,6 +73,41 @@ def bootstrap_ci(
         statistic([values[rng.randrange(size)] for _ in range(size)])
         for _ in range(n_resamples)
     ]
+    samples.sort()
+    alpha = (1.0 - clamp(confidence, 0.0, 1.0)) / 2.0
+    return (percentile(samples, alpha * 100.0), percentile(samples, (1.0 - alpha) * 100.0))
+
+
+def cluster_bootstrap_ci(
+    clusters: Mapping[str, Sequence[float]],
+    statistic: Statistic = mean,
+    n_resamples: int = 2000,
+    confidence: float = 0.95,
+    seed: int = 0,
+) -> tuple[float, float]:
+    """Percentile bootstrap that resamples whole clusters (tasks), not rows.
+
+    Repeated trials of one task are correlated, so resampling the pooled rows
+    pretends there is more independent evidence than there is. Resampling
+    clusters preserves that correlation and answers the question that matters:
+    how much would this estimate move if the benchmark drew a different set of
+    tasks?
+    """
+    groups = {
+        str(name): [float(value) for value in values]
+        for name, values in clusters.items()
+        if values
+    }
+    if not groups:
+        return (0.0, 0.0)
+    names = list(groups)
+    rng = random.Random(seed)
+    samples: list[float] = []
+    for _ in range(n_resamples):
+        pooled: list[float] = []
+        for _ in names:
+            pooled.extend(groups[names[rng.randrange(len(names))]])
+        samples.append(float(statistic(pooled)))
     samples.sort()
     alpha = (1.0 - clamp(confidence, 0.0, 1.0)) / 2.0
     return (percentile(samples, alpha * 100.0), percentile(samples, (1.0 - alpha) * 100.0))

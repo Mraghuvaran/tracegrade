@@ -76,6 +76,11 @@ def test_init_and_run_end_to_end(tmp_path, monkeypatch):
     no_gate = invoke(["compare", str(run_file), str(candidate), "--quiet"])
     assert no_gate.exit_code == 0
 
+    shown = invoke(["compare", str(run_file), str(candidate)])
+    assert shown.exit_code == 0
+    assert "Paired pass-rate delta" in shown.output
+    assert "Decision:" in shown.output
+
     report_html = tmp_path / "report.html"
     report_md = tmp_path / "report.md"
     report = invoke(
